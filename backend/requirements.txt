@@ -31,7 +31,7 @@ pytest==9.1.1
 # ⚠️ DELIBERATELY UNPINNED — the ONE exception, and it must stay that way.
 # Extraction breaks when yt-dlp goes stale: the platforms change their players
 # and only a fresh yt-dlp keeps up. render.yaml force-upgrades it on every
-# deploy (`pip install -U --no-cache-dir yt-dlp`) and a monthly cron redeploys
-# prod for the same reason. Pinning this would trade a loud dependency surprise
+# deploy (`pip install -U --no-cache-dir yt-dlp`) and a monthly cron
+# (refresh-ytdlp.yml) redeploys staging and prod for the same reason. Pinning this would trade a loud dependency surprise
 # for a silent, slow decay of the core save pipeline.
 yt-dlp>=2026.6.9

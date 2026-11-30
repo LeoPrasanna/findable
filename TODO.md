@@ -809,8 +809,11 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
   Cloudflare free in front: edge cache for `/api/thumbnail` (already sends
   `Cache-Control: max-age=86400`) and the only realistic DDoS layer. Decision
   2026-07-20: no paid CDN, no multi-instance, no secrets vault until traffic says so.
-- [ ] 👤 **Arm the monthly yt-dlp refresh.** Add the `RENDER_DEPLOY_HOOK_PROD` GitHub
-  secret; `.github/workflows/refresh-ytdlp.yml` no-ops until then.
+- [~] 👤 **Monthly yt-dlp refresh — staging armed (2026-11-30), prod not.**
+  `refresh-ytdlp.yml` now redeploys every service whose hook is set, and fails if none
+  is. Before this it targeted prod only, so it went green every month doing nothing
+  and staging sat on yt-dlp `2026.08.19` from 10-20 to 11-30. Remaining: add the
+  `RENDER_DEPLOY_HOOK_PROD` secret when the prod service exists.
 - [ ] 👤 **Create the 3 test accounts in `savehere-dev`,** then run
   `python scripts/dev_seed_tiers.py`. ⚠️ Auth users are **per-project** — the seeded
   `trailtieruser`/`freetieruser`/`protieruser` currently live in PROD; recreate in dev

@@ -1,15 +1,17 @@
-# Monthly redeploy of PRODUCTION to pull the latest yt-dlp (the build command
-# force-upgrades it). YouTube regularly breaks older yt-dlp; this keeps the live
-# prod backend current without a code change. Staging redeploys often enough on
-# its own (every green push to develop), so this targets prod only.
+# Monthly redeploy of every live backend to pull the latest yt-dlp (the build
+# command force-upgrades it). YouTube regularly breaks older yt-dlp; this keeps
+# the backend current without a code change.
 #
-# Reuses the same deploy hook the CI gate uses for prod (ci.yml).
-# SETUP (one-time, owner action):
-#   1. Render dashboard → savehere-api-prod → Settings → Deploy Hook → copy the URL.
-#   2. GitHub repo → Settings → Secrets and variables → Actions → New repository
-#      secret named RENDER_DEPLOY_HOOK_PROD, paste the URL.
-# Until that secret exists the job no-ops (it won't fail the Actions tab).
-name: Refresh yt-dlp (monthly prod redeploy)
+# Staging is included on purpose. It used to be skipped on the theory that every
+# green push to develop redeploys it anyway — but CI only deploys on BACKEND
+# pushes, so a quiet month (or an owner break) froze it. 2026-11-30: staging was
+# still on yt-dlp 2026.08.19, three releases behind, while this job reported
+# success every month by no-opping on the missing prod hook.
+#
+# Reuses the deploy hooks the CI gate uses (ci.yml). Any hook that is not set is
+# skipped, so this works before prod exists. The job fails only if NO hook is set
+# or a hook call itself fails — a green tick here means something was redeployed.
+name: Refresh yt-dlp (monthly redeploy)
 
 on:
   schedule:
@@ -20,14 +22,25 @@ jobs:
   redeploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Render deploy (prod)
+      - name: Trigger Render deploys
         env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_PROD }}
+          STAGING_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_STAGING }}
+          PROD_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_PROD }}
         run: |
-          if [ -z "$HOOK" ]; then
-            echo "RENDER_DEPLOY_HOOK_PROD not set — skipping. See this file's header for setup."
-            exit 0
+          fired=0
+          for target in STAGING PROD; do
+            hook_var="${target}_HOOK"
+            hook="${!hook_var}"
+            if [ -z "$hook" ]; then
+              echo "::notice::RENDER_DEPLOY_HOOK_${target} not set — skipping ${target}."
+              continue
+            fi
+            echo "Triggering Render ${target} redeploy to refresh yt-dlp…"
+            curl -fsS -X POST "$hook" > /dev/null
+            fired=$((fired + 1))
+          done
+          if [ "$fired" -eq 0 ]; then
+            echo "::error::No deploy hook is set, so nothing was refreshed."
+            exit 1
           fi
-          echo "Triggering Render prod redeploy to refresh yt-dlp…"
-          curl -fsS -X POST "$HOOK"
-          echo "Done."
+          echo "Redeployed ${fired} service(s)."
