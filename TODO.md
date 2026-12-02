@@ -718,6 +718,13 @@ price edit. Also: **Pro is only 2x the trial's 10/day**, so the upgrade story re
 
 ## Cost & abuse — open
 
+- [~] 🔴 👤 **Rotate `YOUTUBE_API_KEY`.** The key went out as `?key=`, and httpx logs
+  full URLs at INFO, so it was in Render's logs in plaintext from #140 (2026-10-20),
+  which made those logs visible. Code fixed 2026-12-02: the key is a header now, and
+  `TestKeyStaysOutOfLogs` fails if it goes back in a URL. **Remaining, in order:**
+  deploy the fix, create a new key restricted to YouTube Data API v3, set it in Render
+  and the local `.env`, confirm a save works, then delete the old key. ⚠️ Rotating
+  before the deploy just prints the new key too.
 - [ ] **Cap residential-proxy spend per user.** *(Hard prerequisite of enabling the
   proxy.)* Residential proxies are **bandwidth-priced (~$2–10/GB) with no ceiling in
   code**, and unlike Claude there is no console-level hard cap to fall back on. Mirror

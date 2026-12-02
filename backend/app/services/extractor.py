@@ -833,8 +833,13 @@ def _youtube_data_api(url: str) -> dict:
     try:
         r = _http.get(
             "https://www.googleapis.com/youtube/v3/videos",
-            params={"id": vid, "part": "snippet", "key": settings.YOUTUBE_API_KEY},
-            timeout=8, follow_redirects=True,
+            params={"id": vid, "part": "snippet"},
+            # ⚠️ HEADER, NEVER `?key=`. httpx logs every request URL at INFO (and
+            # Sentry records them too), so a key in the query string is printed in
+            # plaintext on every YouTube save. No redirects either: httpx would
+            # forward this custom header to whatever host it was sent to.
+            headers={"X-Goog-Api-Key": settings.YOUTUBE_API_KEY},
+            timeout=8, follow_redirects=False,
         )
         if r.status_code == 403:
             # Almost always quotaExceeded / key restriction. Log loudly: this is
