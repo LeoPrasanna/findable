@@ -12,6 +12,9 @@ Patch THAT, not httpx.get — the module moved to one shared client for connecti
 reuse and a cookie jar, so patching httpx.get intercepts nothing and the test
 would quietly start making real network calls.
 """
+import logging
+
+import httpx
 import pytest
 
 from app.services import extractor
@@ -102,3 +105,40 @@ class TestDataApiFallback:
             raise RuntimeError("connection reset")
         monkeypatch.setattr(extractor._http, "get", boom)
         assert extractor._youtube_data_api("https://youtube.com/shorts/abc123") == {}
+
+
+class TestKeyStaysOutOfLogs:
+    """2026-12-02: the key was in the query string, and httpx logs full URLs at
+    INFO, so Render's logs held it in plaintext for every YouTube save.
+
+    A real httpx client over a MockTransport, not FakeResp: the leak lived in
+    httpx's own logging, which a faked `get` never reaches.
+    """
+
+    def _client(self, monkeypatch, handler):
+        sent = []
+
+        def record(request):
+            sent.append(request)
+            return handler(request)
+
+        client = httpx.Client(transport=httpx.MockTransport(record))
+        monkeypatch.setattr(extractor, "_http", client)
+        return sent
+
+    def test_key_is_sent_but_never_logged(self, with_key, monkeypatch, caplog):
+        sent = self._client(monkeypatch, lambda r: httpx.Response(200, json=SNIPPET))
+        with caplog.at_level(logging.INFO):
+            got = extractor._youtube_data_api("https://youtube.com/shorts/cT5S4En6XDg")
+
+        assert got["description"], "the request must still work"
+        assert sent[0].headers["X-Goog-Api-Key"] == "test-key"
+        assert "googleapis.com" in caplog.text, "httpx logged nothing, so this proves nothing"
+        assert "test-key" not in caplog.text
+        assert "test-key" not in str(sent[0].url)
+
+    def test_key_is_not_forwarded_to_a_redirect_target(self, with_key, monkeypatch):
+        sent = self._client(monkeypatch, lambda r: httpx.Response(
+            302, headers={"Location": "https://example.com/elsewhere"}))
+        assert extractor._youtube_data_api("https://youtube.com/shorts/cT5S4En6XDg") == {}
+        assert [r.url.host for r in sent] == ["www.googleapis.com"]

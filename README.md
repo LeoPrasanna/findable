@@ -176,6 +176,7 @@ Copy `.env.example` → `.env`. Only `ANTHROPIC_API_KEY` is required to run loca
 | `SUPABASE_JWKS_URL` | No | Defaults to `$SUPABASE_URL/auth/v1/.well-known/jwks.json` |
 | `DATABASE_URL` | Prod | Postgres URL. **Unset = SQLite** — must be set in prod or Render's ephemeral disk loses the DB on every redeploy |
 | `OPENAI_API_KEY` | No | Whisper audio fallback (needs ffmpeg). ⚠️ Currently **uncapped** — see [TODO.md](TODO.md) before enabling. Unset = the audio download is skipped entirely, not just the transcription |
+| `YOUTUBE_API_KEY` | No | YouTube Data API v3 — recovers descriptions when YouTube blocks the server's IP. From Google Cloud Console; unset = those saves stay link-only |
 | `APIFY_API_KEY` | No | Carried in config but **not referenced anywhere in the code** — no managed-scraper fallback is implemented |
 | `EXTRACTOR_PROXY_URL` | No | Outbound proxy for all extraction traffic (yt-dlp + httpx). **Unset = free and a true no-op:** no proxy argument is passed anywhere and behaviour is identical. 💸 Setting it to a residential/mobile proxy is usage-priced (~$2–8/GB) with **no ceiling in code** — add the per-user proxy cap in [TODO.md](TODO.md) first. Never point it at a free public proxy list |
 | `SENTRY_DSN` | No | Error monitoring; empty = disabled |
