@@ -31,7 +31,7 @@ import { tabBarSize, MAX_SLOT } from './tabBarSize';
  *  Matched with `startsWith`, so `/workout/` covers both the plan screen and
  *  the session — the plan screen pins its own "Start Workout" CTA to the
  *  bottom, which the floating bar sat directly on top of. */
-const HIDE_ON = ['/save', '/pro', '/workout/'];
+const HIDE_ON = ['/save', '/pro', '/workout/', '/import/'];
 
 /**
  * How much room the bar occupies ABOVE the safe-area inset — pill height

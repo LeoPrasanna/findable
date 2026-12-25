@@ -14,6 +14,7 @@ import { formatDue } from '../../services/todoDates';
 import { TODO_ADD_LABEL, TODO_ADDED_LABEL } from '../../constants/todoBrand';
 import { useWaitingMessage } from '../../constants/waitingMessages';
 import { openSourceLink } from '../../services/openLink';
+import { fetchClientMetadata } from '../../services/clientExtract';
 import { getCachedUsage, refreshUsage, onUsage } from '../../services/usageCache';
 import { resumesAtSentence } from '../../services/quotaReset';
 import { useDismissOnBackground } from '../../services/uiBus';
@@ -225,6 +226,13 @@ export default function ReelDetailScreen() {
     try {
       const updated = await api.summarizeReel(id);
       setReel(updated);
+      // 'pending' back means an imported save, being read for the first time. Send
+      // what THIS phone can see of it too, exactly as save.tsx does after a save.
+      if (updated.summary_status === 'pending') {
+        fetchClientMetadata(updated.url)
+          .then(meta => (meta ? api.sendClientMetadata(id, meta) : null))
+          .catch(() => {});
+      }
     } catch (e: any) {
       let msg = 'Summarize failed.';
       if (e?.message) msg = e.message;   // api.ts already extracted the server detail
@@ -602,8 +610,7 @@ export default function ReelDetailScreen() {
             <Icon name="sparkles" size={28} color={colors.textSecondary} style={{ marginBottom: spacing.xs }} />
             <Text style={styles.emptyTitle}>Ready when you are</Text>
             <Text style={styles.emptyHint}>
-              This one’s saved, tagged and searchable. Write the summary whenever
-              you want it — it’s not done automatically on your plan.
+              This one’s saved to your library. Get its summary whenever you want it.
             </Text>
             <Pressable style={[styles.pill, { marginTop: spacing.sm }]} onPress={handleSummarizeNow} disabled={summarizing}>
               {summarizing ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name="sparkles" size={13} color={colors.accent} />}

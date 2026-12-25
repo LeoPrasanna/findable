@@ -35,6 +35,11 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
   the last 10 are kept in the hamburger menu with read/unread and per-item delete.
   The OS shade is not a record; this is the only place a save made while you were
   in Instagram can still be audited afterwards (`mobile/services/notifyLog.ts`).
+- 📦 **Import what you'd already saved** (Pro and trial) — swipeable step-by-step guides for
+  getting your own data export out of Instagram, YouTube, LinkedIn, TikTok, Facebook and
+  Threads, then one tap to bring the file in. The export is **read on the phone**; only each
+  save's link, caption, author and date are sent. No AI actions are spent: imported saves
+  wait for a tap before they get a summary. A one-time import, not a sync.
 - AI bullet summaries + auto tags + auto category (Claude Haiku) — grounded in the actual captions/transcript, never invented
 - Works in any language; summaries match the source
 - Auto-saved personal notes; editable category; re-summarize (capped)
@@ -232,6 +237,7 @@ All `/api/*` routes require a Supabase `Bearer` token and are scoped to the call
 | `POST` | `/api/reels/save` | Save a URL — returns instantly; extraction + summary run in the background |
 | `POST` | `/api/reels/share-save` | Same work, authenticated by `X-Share-Key` — the Android invisible-share Activity, which runs outside the JS runtime and has no Supabase session |
 | `POST` / `DELETE` | `/api/account/share-key` | Mint / revoke that key. It is save-scoped **because it authenticates only the route above** — no read, no delete, no AI, no account access |
+| `POST` | `/api/reels/import` | Bulk-add up to 100 saves read from a platform export — **Pro/trial**; no AI, no fetching, respects the save cap |
 | `GET` | `/api/reels` | List saved reels (category filter, `limit`/`offset`, returns `total`) |
 | `GET` | `/api/reels/{id}` | Get a single reel |
 | `POST` | `/api/reels/{id}/summarize` | Run/retry the first summary |

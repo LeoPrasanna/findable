@@ -6,7 +6,7 @@ condensed on 2026-09-07, it was moved.
 
 **Current state:** backend live at `https://savehere-api-staging.onrender.com`
 (Render free tier, CI-gated auto-deploy from `develop`, `savehere-dev` Supabase +
-Postgres). **334 backend tests pass.** Prod is deliberately not deployed — its
+Postgres). **391 backend tests pass.** Prod is deliberately not deployed — its
 service is commented out in `render.yaml`.
 
 | Legend | |
@@ -831,6 +831,19 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
 ---
 
 ## Features — open
+
+- [~] **Import from platform exports** (Pro/trial) — built 2026-12-25 on `feat/import-saves`:
+  six swipeable guides, on-device parsing, `POST /api/reels/import`. JS + backend only; both
+  installed builds' fingerprints are unchanged, so it can ship OTA. ⚠️ **Backend first**: an
+  app updated before the endpoint is live shows an import that fails. What's left:
+  - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes
+    and tested only on made-up files. Instagram, YouTube and LinkedIn first. Keep the exports
+    OUTSIDE the repo: they hold personal data. Don't advertise the feature until this is done.
+  - [ ] 👤 **Check the button labels on real screens.** Instagram's opening steps came from the
+    owner's phone and LinkedIn's from its help page (except "Download larger data archive").
+    TikTok, Facebook and Threads are the least certain. Text is in `mobile/services/importGuides.ts`.
+  - [ ] **"Your export is probably ready" reminder** the next day. Not built. Every platform
+    makes you wait for an email, so this is where people will drop off.
 
 - [x] **Notifications round 2 — the share pop, the result, and task reminders** (owner,
   2026-09-23/24). ⚠️ **Native: rides the held build with the round-1 fixes.**

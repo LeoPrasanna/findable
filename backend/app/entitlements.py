@@ -148,6 +148,7 @@ class Entitlements:
     can_recipe: bool = True         # "Get Recipe" (cooking-category tasks)
     can_workout: bool = True        # "Build Workout" (fitness reels)
     can_itinerary: bool = True      # Trip Itinerary on travel reels
+    can_import: bool = True         # Bulk import from another app's data export
 
 
 def entitlements_for(user: AuthUser, db: Session, *, now: datetime | None = None) -> Entitlements:
@@ -197,4 +198,5 @@ def entitlements_for(user: AuthUser, db: Session, *, now: datetime | None = None
         can_recipe=False,
         can_workout=False,
         can_itinerary=False,
+        can_import=False,
     )
