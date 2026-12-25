@@ -5,20 +5,20 @@ import re
 import threading
 import time
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 from app.config import settings
 from app.database import get_db, SessionLocal, ReelDB, ExtractionCacheDB, TaskDB, WorkoutExerciseDB, TodoDB
 from app.routes.models.reel import (
     ReelSaveRequest, ReelNotesRequest, ReelCategoryRequest, ReelResponse, ReelListResponse,
-    ClientMetadataRequest,
+    ClientMetadataRequest, ImportRequest, ImportResponse,
 )
 from app.services import extractor, transcriber, summarizer
 from app.ratelimit import rate_limit
 from app import library_lock
 from app.quota import charge_ai_action
-from app.entitlements import entitlements_for
+from app.entitlements import entitlements_for, PRO_FEATURE_DETAIL
 from app.auth import get_current_user, AuthUser
 from app.sharekey import user_for_share
 
@@ -496,6 +496,84 @@ def share_save_reel(body: ReelSaveRequest,
     return save_reel(body, user, db)
 
 
+_PLATFORM_LABEL = {"youtube": "YouTube", "tiktok": "TikTok", "linkedin": "LinkedIn"}
+
+
+@router.post("/import", response_model=ImportResponse,
+             dependencies=[Depends(rate_limit(30, 60, "import"))])
+def import_reels(body: ImportRequest, user: AuthUser = Depends(get_current_user),
+                 db: Session = Depends(get_db)):
+    """Bulk-create cards from a platform's data export (Pro and trial).
+
+    ⚠️ THIS SPENDS NOTHING: no fetch, no Claude call, no quota. An export can hold
+    hundreds of links, and running the save chain on each would both blow the AI
+    budget and send hundreds of requests at Instagram from our one IP, which is how
+    a soft rate limit becomes a hard ban. Cards land as 'indexed' ("saved, one tap
+    writes the summary"); `summarize_now` does the reading when that tap comes.
+    Thumbnails fill in through the grid's existing capped repair (thumbRefresh.ts).
+
+    Safe to repeat: links already in the library are counted, never duplicated, so
+    an import that died halfway is finished by running it again. Each batch is one
+    commit, so there is no half-written batch.
+    """
+    ent = entitlements_for(user, db)
+    if not ent.can_import:
+        raise HTTPException(status_code=403, detail=PRO_FEATURE_DETAIL.format(feature="Import Your Saves"))
+
+    # `detect_platform` is the SSRF boundary: these URLs get fetched later, on tap.
+    wanted, unsupported = {}, 0
+    for item in body.items:
+        try:
+            url = extractor.normalize_url(item.url)
+            platform = extractor.detect_platform(url)
+        except ValueError:
+            platform = "unknown"
+        if platform == "unknown":
+            unsupported += 1
+        else:
+            wanted.setdefault(url, (platform, item))
+
+    have = {u for (u,) in db.query(ReelDB.url)
+            .filter(ReelDB.user_id == user.id, ReelDB.url.in_(list(wanted)))}
+    fresh = [(u, p, i) for u, (p, i) in wanted.items() if u not in have]
+
+    room = len(fresh)
+    if ent.save_limit is not None:
+        used = db.query(ReelDB).filter(ReelDB.user_id == user.id).count()
+        room = max(0, ent.save_limit - used)
+
+    now = datetime.utcnow()
+    for n, (url, platform, item) in enumerate(fresh[:room]):
+        text = (item.text or "").strip()
+        title = extractor.clean_title_text(text)[:300]
+        if _weak_title(title):
+            kind = "Video" if platform in ("youtube", "tiktok") else "Reel" if "/reel" in url.lower() else "Post"
+            title = f"{_PLATFORM_LABEL.get(platform, platform.capitalize())} {kind}"
+        # The ORIGINAL save date, so an import slots into history instead of burying
+        # what was saved here, and so the library lock closes imports first. A date
+        # we can't trust becomes "now", stepped back to keep the file's own order.
+        saved = item.saved_at
+        if saved is not None and saved.tzinfo:
+            saved = saved.astimezone(timezone.utc).replace(tzinfo=None)
+        if saved is None or not datetime(2005, 1, 1) < saved <= now:
+            saved = now - timedelta(milliseconds=n)
+        db.add(ReelDB(
+            id=str(uuid.uuid4()), user_id=user.id, url=url, platform=platform,
+            title=title, uploader=(item.uploader or "").strip() or None,
+            # YouTube's is derived from the id, no request made. The rest need a fetch.
+            thumbnail_url=(_resolve_thumbnail(url, platform) or None) if platform == "youtube" else None,
+            summary=[], tags=[], category="other", raw_text=text or None,
+            summary_status="indexed", created_at=saved,
+        ))
+    db.commit()
+    done = min(len(fresh), room)
+    logger.info(f"[IMPORT] user={user.id} imported={done} of {len(body.items)}")
+    return ImportResponse(
+        imported=done, no_room=len(fresh) - done, unsupported=unsupported,
+        already_saved=len(body.items) - unsupported - len(fresh),
+    )
+
+
 @router.get("", response_model=ReelListResponse)
 def list_reels(
     tag: str = None,
@@ -646,6 +724,20 @@ def summarize_now(reel_id: str, user: AuthUser = Depends(get_current_user), db: 
             status_code=422,
             detail="There's nothing readable in this reel to summarize. Paste the post text into Notes, then use re-summarize.",
         )
+
+    # An IMPORTED save has never been read: it is a link, at best with a caption and
+    # no picture. Run the full save chain, which fills the card for free and charges
+    # only if it found something to summarize. The app polls 'pending' as it does
+    # after a normal save. An indexed reel that already has both takes the path below.
+    if reel.summary_status == "indexed" and not (
+        reel.thumbnail_url and len((reel.raw_text or "").strip()) >= _MIN_SUMMARIZABLE
+    ):
+        reel.summary_status = "pending"
+        db.commit()
+        db.refresh(reel)
+        response = _to_response(reel)
+        _enqueue(_extract_and_summarize, reel.id, user)
+        return response
 
     # Per-user daily AI budget — only charged when we actually run the summary (a
     # reel already 'ready' returned above without spending a unit).

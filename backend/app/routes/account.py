@@ -145,6 +145,7 @@ def get_usage(user: AuthUser = Depends(get_current_user), db: Session = Depends(
             "recipe": ent.can_recipe,
             "workout": ent.can_workout,
             "itinerary": ent.can_itinerary,
+            "import": ent.can_import,
         },
         # Legacy top-level AI fields (older clients read these directly).
         "used": used,

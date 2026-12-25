@@ -464,6 +464,7 @@ export function ProfilePanel({ visible, onClose, reels, showAsk = true, total: t
             {showAsk && <NavRow label="Ask your library" path="/ask" />}
             <NavRow label="Search your library" path="/search" />
             <NavRow label="Rediscover saves" path="/rediscover" />
+            <NavRow label="Import your saves" path="/import" />
             <NavRow label="What you can do" path="/help" />
 
             {/* ── Settings ── */}

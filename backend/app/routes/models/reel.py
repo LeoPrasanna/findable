@@ -28,6 +28,31 @@ class ClientMetadataRequest(BaseModel):
     uploader: Optional[str] = Field(default=None, max_length=200)
 
 
+class ImportItem(BaseModel):
+    """One saved post out of a platform's own data export, parsed ON THE PHONE.
+
+    Untrusted client input, same as ClientMetadataRequest: the route re-checks the
+    host of every `url`, and the caps here bound the payload.
+    """
+    url: str = Field(max_length=2048)
+    text: Optional[str] = Field(default=None, max_length=5000)
+    uploader: Optional[str] = Field(default=None, max_length=200)
+    saved_at: Optional[datetime] = None
+
+
+class ImportRequest(BaseModel):
+    # The app sends batches of this size, newest save first.
+    items: list[ImportItem] = Field(min_length=1, max_length=100)
+
+
+class ImportResponse(BaseModel):
+    """Every item lands in exactly one of these, so the app can account for all of them."""
+    imported: int
+    already_saved: int
+    unsupported: int
+    no_room: int
+
+
 class ReelNotesRequest(BaseModel):
     notes: str
 

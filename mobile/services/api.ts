@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { getAccessToken } from './supabase';
 import type { ClientMetadata } from './clientExtract';
+import type { ImportItem } from './importParse';
 
 // Local dev defaults to localhost; override for cloud dev (e.g. a Codespace's
 // forwarded backend URL) by setting EXPO_PUBLIC_API_URL before `expo start`.
@@ -86,6 +87,14 @@ export interface Reel {
   // shows a disclaimer and hides tasks/workout (the server refuses them too).
   is_sensitive?: boolean;
   created_at: string;
+}
+
+/** Every item sent lands in exactly one of these. */
+export interface ImportResult {
+  imported: number;
+  already_saved: number;
+  unsupported: number;
+  no_room: number;
 }
 
 export interface ReelListResponse {
@@ -213,7 +222,7 @@ export interface Usage {
   returning?: boolean;
   // Feature flags for locked-button UI (server enforces with 403s regardless):
   // post-trial free loses ask / non-cooking tasks / itinerary; trial+pro keep all.
-  features?: { ask: boolean; tasks: boolean; recipe: boolean; workout: boolean; itinerary: boolean };
+  features?: { ask: boolean; tasks: boolean; recipe: boolean; workout: boolean; itinerary: boolean; import?: boolean };
 }
 
 // The drill-down behind the meter: what today's AI actions were spent on.
@@ -405,6 +414,14 @@ export const api = {
     request<Reel>('/api/reels/save', {
       method: 'POST',
       body: JSON.stringify({ url }),
+    }),
+
+  /** Bulk-create cards from a data export. At most 100 per call, no AI spent, and
+   *  safe to repeat: links already saved are counted, not duplicated. */
+  importSaves: (items: ImportItem[]) =>
+    request<ImportResult>('/api/reels/import', {
+      method: 'POST',
+      body: JSON.stringify({ items }),
     }),
 
   /** Hand the backend metadata this device fetched from the user's own IP, for

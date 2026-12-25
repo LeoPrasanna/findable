@@ -171,16 +171,19 @@ class TestUsageExposesFeatureFlags:
         client, _ = env
         feats = client(FREE).get("/api/account/usage").json()["features"]
         assert feats == {"ask": False, "tasks": False, "recipe": False,
-                         "workout": False, "itinerary": False}
+                         "workout": False, "itinerary": False,
+                         "import": False}
 
     def test_trial_flags_all_open(self, env):
         client, _ = env
         feats = client(TRIAL).get("/api/account/usage").json()["features"]
         assert feats == {"ask": True, "tasks": True, "recipe": True,
-                         "workout": True, "itinerary": True}
+                         "workout": True, "itinerary": True,
+                         "import": True}
 
     def test_pro_flags_all_open(self, env):
         client, _ = env
         feats = client(PRO, tier_claim="pro").get("/api/account/usage").json()["features"]
         assert feats == {"ask": True, "tasks": True, "recipe": True,
-                         "workout": True, "itinerary": True}
+                         "workout": True, "itinerary": True,
+                         "import": True}

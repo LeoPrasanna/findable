@@ -83,6 +83,8 @@ function AppStack() {
       <Stack.Screen name="todos" options={{ title: '' }} />
       <Stack.Screen name="help" options={{ title: headerTitle('What you can do') }} />
       <Stack.Screen name="support" options={{ title: headerTitle('Support') }} />
+      <Stack.Screen name="import/index" options={{ title: headerTitle('Import your saves') }} />
+      <Stack.Screen name="import/[platform]" options={{ title: '' }} />
       <Stack.Screen name="profile" options={{ title: headerTitle('Profile') }} />
       {/* Appearance is not a route — it's three inline words in ProfilePanel.
           A whole screen for one three-way choice was never worth the tap. */}
