@@ -109,6 +109,9 @@ def down(img, size):
 
 
 def main():
+    # The icon changed on 2026-12-26. This still draws the OLD one, over the new files.
+    raise SystemExit('Retired: this draws the old logo. Sources for the current icon: mobile/assets/brand/*.svg')
+
     # ── icon.png — full-bleed 1024 ──
     icon = gradient_bg(S).convert('RGBA')
     icon = Image.alpha_composite(icon, glyph_layers(S, CREAM))

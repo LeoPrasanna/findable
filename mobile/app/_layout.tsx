@@ -12,6 +12,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { HeaderMenuButton } from '../components/HomeButton';
 import { MascotLoader } from '../components/MascotLoader';
+import { Opening } from '../components/Opening';
 import { saveSharedLink } from '../services/shareSave';
 import { LoginScreen } from '../components/LoginScreen';
 import { Confetti } from '../components/Confetti';
@@ -389,6 +390,10 @@ function Gate() {
           together. See components/WelcomeBack.tsx. */}
       <OnboardingModal />
       <WelcomeBack />
+      {/* Last, so it covers everything above — including the loader, which is
+          the point: the app gets ready underneath it. Not keyed on the scheme
+          epoch, or changing the theme would replay it. */}
+      <Opening />
     </>
   );
 }

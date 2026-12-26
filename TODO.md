@@ -48,6 +48,25 @@ because a pause is reversible. A deletion would not have been.
 
 ---
 
+## ▶ NEW ICON + OPENING (2026-12-26) — needs a look on real phones
+
+Icon 58 ("Steps": a bookmark with cards stepping back either side) replaces the ember
+bookmark everywhere: iPhone, Android round, Android tinted, favicon, native splash (now
+with its own dark drawing, 125pt wide instead of 47). `components/Opening.tsx` plays the
+same cards for one second over the app on a cold start.
+
+- [ ] 👤 🔴 **Trademark check on the icon before a public launch.** 33 rival App Store icons
+  were compared by eye and none match, but several use a bookmark. That is not a legal check.
+- [ ] 👤 **Look at it on both phones**: the hand-over from the still splash to the moving one
+  (should be invisible), light and dark, Reduce Motion (should hold still and fade), and
+  Android themed icons (the old file was a solid square there, the new one is see-through).
+- [ ] **If the opening needs tuning, that is an OTA.** Timing and motion live in
+  `components/openingDeck.ts`. Only the still splash and the icon itself need a build.
+- Sound in the opening was considered and turned down (2026-12-26): it would play on every
+  open and can interrupt whatever the person is listening to. Sound belongs in the reel.
+
+---
+
 ## ▶ OTA CHANNEL — current runtimes (updated 2026-10-09)
 
 Builds fired 2026-10-07 from `4f73d74` (#131, RevenueCat). **Both runtimes moved again**,
