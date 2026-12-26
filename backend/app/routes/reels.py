@@ -138,6 +138,18 @@ def _get_owned_reel_or_404(reel_id: str, user: AuthUser, db: Session,
     return reel
 
 
+def _saved_card(url: str, user: AuthUser, db: Session) -> ReelDB | None:
+    """This user's card for the same POST, if they have one (oldest first).
+
+    By post, not URL: see extractor.post_key. Per user, so the same post saved by
+    someone else stays a separate card. The save cap keeps the scan small.
+    """
+    key = extractor.post_key(url)
+    rows = db.query(ReelDB.id, ReelDB.url).filter(ReelDB.user_id == user.id).order_by(ReelDB.created_at)
+    match = next((i for i, u in rows if extractor.post_key(u) == key), None)
+    return db.get(ReelDB, match) if match else None
+
+
 @router.post("/save", response_model=ReelResponse, dependencies=[Depends(rate_limit(20, 60, "save"))])
 def save_reel(body: ReelSaveRequest,
               user: AuthUser = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -152,12 +164,7 @@ def save_reel(body: ReelSaveRequest,
     _prune_cache_if_due(db)
     canonical_url = extractor.normalize_url(body.url)
 
-    # Dedup per-user: the same link saved by another user is a separate card.
-    existing = (
-        db.query(ReelDB)
-        .filter(ReelDB.url == canonical_url, ReelDB.user_id == user.id)
-        .first()
-    )
+    existing = _saved_card(canonical_url, user, db)
     if existing:
         return _to_response(existing)
 
@@ -819,8 +826,9 @@ def client_metadata(reel_id: str, body: ClientMetadataRequest,
     Trust model — this is untrusted client input:
       * sizes are capped by the pydantic model (oversize -> 422),
       * the reel must belong to the caller (`_get_owned_reel_or_404` -> 404),
-      * the posted URL must match the reel's URL after normalization, so a client
-        can't attach text harvested from one link onto a different reel,
+      * the posted URL must point at the same POST as the reel, so a client can't
+        attach text harvested from one link onto a different reel. By post, not by
+        URL: sharing a post again returns the first card, whose link can differ,
       * SERVER DATA ALWAYS WINS: if our own extraction already produced usable
         text, the payload is ignored. A lying client can therefore only influence
         saves the server could not read at all — and that text is already fenced
@@ -828,7 +836,7 @@ def client_metadata(reel_id: str, body: ClientMetadataRequest,
     """
     reel = _get_owned_reel_or_404(reel_id, user, db)
 
-    if extractor.normalize_url(body.url) != reel.url:
+    if extractor.post_key(body.url) != extractor.post_key(reel.url):
         raise HTTPException(status_code=422, detail="This metadata doesn't belong to that saved link.")
 
     # Server extraction already produced something usable → keep it, spend nothing.

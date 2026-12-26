@@ -6,7 +6,7 @@ condensed on 2026-09-07, it was moved.
 
 **Current state:** backend live at `https://savehere-api-staging.onrender.com`
 (Render free tier, CI-gated auto-deploy from `develop`, `savehere-dev` Supabase +
-Postgres). **396 backend tests pass.** Prod is deliberately not deployed — its
+Postgres). **404 backend tests pass.** Prod is deliberately not deployed — its
 service is commented out in `render.yaml`.
 
 | Legend | |
@@ -842,12 +842,13 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
     not URL (`extractor.post_key`). The last one was a live bug: Instagram shares carry a
     tracking parameter with a random name, so an import would have doubled most libraries.
     Deletions from before this shipped are not remembered.
-  - [ ] **Ordinary saves still dedupe by exact URL**, so sharing one Instagram post twice can
-    make two cards and spend two AI actions. Seen twice in the owner's 254 saves. Fix is to use
-    `extractor.post_key` in the save path too.
+  - [x] **Ordinary saves match by post too** (2026-12-26). They compared exact URLs, so sharing
+    one Instagram post twice could make two cards and spend two AI actions. Short links can
+    still slip through; duplicates made before this are left for their owner to delete.
   - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes
-    and tested only on made-up files. Instagram, YouTube and LinkedIn first. Keep the exports
-    OUTSIDE the repo: they hold personal data. Don't advertise the feature until this is done.
+    and tested only on made-up files. **Instagram: first real one read correctly on 2026-12-26**
+    (7 saves, with captions, authors and original dates). YouTube and LinkedIn next. Keep the
+    exports OUTSIDE the repo: they hold personal data. Don't advertise the feature until done.
   - [ ] 👤 **Check the button labels on real screens.** Instagram's opening steps came from the
     owner's phone and LinkedIn's from its help page (except "Download larger data archive").
     TikTok, Facebook and Threads are the least certain. Text is in `mobile/services/importGuides.ts`.
