@@ -140,6 +140,22 @@ def test_add_from_reel_copies_title_and_summary(client):
     assert "Add salt" in body["description"]
 
 
+def test_list_carries_the_linked_saves_picture(ctx):
+    make_client, Session = ctx
+    client = make_client(USER_A)
+    db = Session()
+    db.get(ReelDB, "a1").thumbnail_url = "https://img.example/a1.jpg"
+    db.get(ReelDB, "b1").thumbnail_url = "https://img.example/b1.jpg"
+    # A row pointing at someone else's save must not hand over its picture.
+    db.add(TodoDB(id="odd", user_id=USER_A, reel_id="b1", title="odd"))
+    db.commit()
+    db.close()
+    client.post("/api/reels/a1/todo", json={})
+    client.post("/api/todos", json={"title": "typed by hand"})
+    got = {t["title"]: t["thumbnail_url"] for t in client.get("/api/todos").json()["items"]}
+    assert got == {"Perfect pasta recipe": "https://img.example/a1.jpg", "typed by hand": None, "odd": None}
+
+
 def test_add_from_reel_accepts_an_override_title(client):
     r = client.post("/api/reels/a1/todo", json={"title": "Cook pasta on Friday"})
     assert r.status_code == 200

@@ -1,20 +1,19 @@
 import { useState, useCallback, useMemo, useRef, useEffect, memo } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Modal } from 'react-native';
+import { View, Text, Image, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Modal } from 'react-native';
 import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MotiView, AnimatePresence } from 'moti';
-import { api, Todo, TodoStats } from '../services/api';
+import { api, thumbCandidates, todoWrites, Todo, TodoStats } from '../services/api';
 import { Pressable } from '../components/Pressable';
 import { Icon } from '../components/Icon';
 import { TodoEditor } from '../components/TodoEditor';
-import { RollingTagline } from '../components/RollingTagline';
 import { MascotLoader } from '../components/MascotLoader';
 import { TodoGoalBar } from '../components/TodoGoalBar';
 import { Avatar } from '../components/Avatar';
 import { useAuth } from '../contexts/AuthContext';
 import { emitUi, useDismissOnBackground } from '../services/uiBus';
-import { Label } from '../components/kit';
+import { Label, Title } from '../components/kit';
 import { EmptySlate } from '../components/EmptySlate';
 import { TAB_BAR_CLEARANCE } from '../components/TabBar';
 import { TodoSettingsSheet } from '../components/TodoSettingsSheet';
@@ -22,23 +21,15 @@ import { syncReminders, askReminderPermission } from '../services/reminders';
 import { bucketOf, formatDue, todayISO, Bucket } from '../services/todoDates';
 import { mergeTodoList } from '../services/todoMerge';
 import { useTodoSettings } from '../services/todoSettings';
+import { fetchSlate, heldSlate, holdSlate, slateRead } from '../services/todoCache';
+import { keepThumb, localThumb } from '../services/thumbStore';
 import { TODO_QUOTES, TODO_ROLL_NAMES } from '../constants/todoBrand';
 import * as haptics from '../services/haptics';
 import { colors, spacing, font, radius, tracking, typeface, gradients, shadow, themed } from '../constants/theme';
 
-/**
- * Priority marks.
- *
- * ⚠️ This was a COLOUR map (red / amber / grey). The system is achromatic, so
- * priority is carried by mark shape instead — solid, hollow, hairline. That is
- * also the accessible version: red-vs-amber was never distinguishable to a
- * red-green colourblind reader, which is most of the people who can't read it.
- */
-const PRIORITY_MARK: Record<string, 'filled' | 'hollow' | 'faint'> = {
-  high: 'filled',
-  medium: 'hollow',
-  low: 'faint',
-};
+/** Said in words, and only when it is not the ordinary case. It was a small square, solid
+ *  or hollow, that nobody could be expected to decode. */
+const PRIORITY_TEXT = { high: 'High priority', medium: null, low: 'Low priority' } as const;
 
 /** "Someday" sits last by default — undated items are the ones you're least
  *  committed to, and burying them keeps the top of the list honest. Settings can
@@ -51,9 +42,10 @@ const PRIORITY_MARK: Record<string, 'filled' | 'hollow' | 'faint'> = {
  * Loading now just loads. Do not reintroduce a completion beat here.
  */
 
-const SECTIONS: { key: Bucket; label: string }[] = [
-  { key: 'overdue', label: 'OVERDUE' },
-  { key: 'today', label: 'TODAY' },
+/** `now` gets the large cards. The size is the message: this is today, that is later. */
+const SECTIONS: { key: Bucket; label: string; now?: boolean }[] = [
+  { key: 'overdue', label: 'OVERDUE', now: true },
+  { key: 'today', label: 'TODAY', now: true },
   { key: 'upcoming', label: 'UPCOMING' },
   { key: 'someday', label: 'SOMEDAY' },
 ];
@@ -74,9 +66,18 @@ const UNDO_ABOVE_BAR = 74;
  *  last row isn't flush against it. Sits on top of TAB_BAR_CLEARANCE. */
 const BOTTOM_BAR_CLEARANCE = 92;
 
-/** Only the name + emoji rolls — "My" is fixed beside it, so it reads as one
- *  steady phrase with a changing tail rather than the whole title flickering. */
-const ROLL_LINES = TODO_ROLL_NAMES.map(n => `${n.name} ${n.emoji}`);
+/**
+ * One name and one quote a day, and neither moves.
+ *
+ * ⚠️ BOTH USED TO ROLL, on two timers, above a list people are trying to read (owner,
+ * 2026-12-26: "too many moving text"). The variety survives as something new each
+ * morning. Do not put a timer back here.
+ */
+function pickOfTheDay<T>(list: readonly T[]): T {
+  const now = new Date();
+  const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
+  return list[day % list.length];
+}
 
 /** Settings button that spins a full turn each time it's pressed.
  *  Press-triggered rather than always-spinning on purpose: perpetual motion in
@@ -101,25 +102,28 @@ function SpinningGear({ onPress }: { onPress: () => void }) {
 }
 
 /**
- * ⚠️ SHRUNK 2026-09-17 (owner: "the entire box is taking a lot of space").
+ * The linked save's own picture. This is where the Slate's colour comes from: the theme
+ * keeps the controls grey so that people's saves are the only colour on screen, and this
+ * screen used to show none of them.
  *
- * This was a stacked tile — a 29pt number in display size with a 10pt tracked
- * label UNDER it, ~48pt tall before the row's own spacing. Three of them, plus
- * a 42pt avatar row and a two-line rolling quote, made a card ~190pt tall
- * sitting above the actual list on every open of this screen.
- *
- * Now the number and its label share ONE line. Nothing was removed — the same
- * three counts in the same order, tinted the same way — so this is a size
- * change, not a content change; anyone reading OPEN / DONE / OVERDUE still
- * reads all three. The number stays visually dominant by weight and size
- * against the tracked label, which is the hierarchy the tile always used;
- * it just no longer spends a whole line on each half.
+ * The copy on the phone first, then the link. Both can be gone, so there is a plain tile
+ * behind. Repairing a dead link stays the library's job.
  */
-function StatTile({ label, value, tint }: { label: string; value: number; tint?: string }) {
+function SaveThumb({ id, url, small }: { id: string; url?: string | null; small?: boolean }) {
+  const [failed, setFailed] = useState(0);
+  const uri = [localThumb(id), ...thumbCandidates(url)].filter(Boolean)[failed];
   return (
-    <View style={styles.stat}>
-      <Text style={[styles.statValue, tint ? { color: tint } : null]}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+    <View style={[styles.thumb, small && styles.thumbSmall]}>
+      <Icon name="play" size={small ? 11 : 15} color={colors.textTertiary} />
+      {!!uri && (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          onLoad={() => { keepThumb(id, uri); }}
+          onError={() => setFailed(n => n + 1)}
+        />
+      )}
     </View>
   );
 }
@@ -130,26 +134,37 @@ function StatTile({ label, value, tint }: { label: string; value: number; tint?:
  * per-row arrows (`onToggle={() => toggle(t)}`) every row's props changed
  * identity on every render and memo would have been decorative.
  */
-const TodoRow = memo(function TodoRow({ todo, onToggle, onEdit, onOpenReel, onDelete }: {
+const TodoRow = memo(function TodoRow({ todo, now, onToggle, onEdit, onOpenReel }: {
   todo: Todo;
+  now?: boolean;
   onToggle: (todo: Todo) => void;
   onEdit: (todo: Todo) => void;
   onOpenReel: (todo: Todo) => void;
-  onDelete: (todo: Todo) => void;
 }) {
-  const overdue = bucketOf(todo.due_date) === 'overdue' && !todo.completed;
   const done = todo.completed;
+  const bucket = bucketOf(todo.due_date);
+  const overdue = bucket === 'overdue' && !done;
+  // Under a TODAY or SOMEDAY heading the date would only repeat the heading.
+  const due = bucket === 'today' || bucket === 'someday' ? null : formatDue(todo.due_date);
+  const meta = [due, PRIORITY_TEXT[todo.priority]].filter(Boolean).join(' · ');
   return (
     // The whole row eases back when it's done: it stays readable (so tapping
     // again to undo is obvious) but visibly stops competing with what's left.
     <MotiView
       animate={{ opacity: done ? 0.62 : 1, scale: done ? 0.99 : 1 }}
       transition={{ type: 'timing', duration: 260 }}
-      style={[styles.row, done && styles.rowDone]}
+      style={now ? styles.card : styles.row}
     >
-      <Pressable onPress={() => onToggle(todo)} scaleTo={0.85} hitSlop={8} style={styles.check}>
+      <Pressable
+        onPress={() => onToggle(todo)}
+        scaleTo={0.85}
+        hitSlop={12}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={todo.title}
+      >
         <View style={[styles.checkBox, done && styles.checkBoxOn]}>
-          <AnimatePresence>
+          <AnimatePresence initial={false}>
             {done && (
               <MotiView
                 // Springs in from nothing so the tick lands with some weight —
@@ -166,7 +181,7 @@ const TodoRow = memo(function TodoRow({ todo, onToggle, onEdit, onOpenReel, onDe
         </View>
 
         {/* One-shot ring that expands and fades the instant it's ticked. */}
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {done && (
             <MotiView
               key={`burst-${todo.id}`}
@@ -181,31 +196,25 @@ const TodoRow = memo(function TodoRow({ todo, onToggle, onEdit, onOpenReel, onDe
       </Pressable>
 
       <Pressable style={styles.rowBody} onPress={() => onEdit(todo)} scaleTo={0.99}>
-        <Text style={[styles.rowTitle, todo.completed && styles.rowTitleDone]} numberOfLines={2}>
+        <Text style={[styles.rowTitle, now && styles.cardTitle, done && styles.rowTitleDone]} numberOfLines={2}>
           {todo.title}
         </Text>
-        {!!todo.description && !todo.completed && (
-          <Text style={styles.rowDesc} numberOfLines={2}>{todo.description}</Text>
+        {now && !!todo.description && !done && (
+          <Text style={styles.rowDesc} numberOfLines={1}>{todo.description}</Text>
         )}
-        <View style={styles.metaRow}>
-          <View style={[
-            styles.dot,
-            PRIORITY_MARK[todo.priority] === 'filled' && styles.dotFilled,
-            PRIORITY_MARK[todo.priority] === 'faint' && styles.dotFaint,
-          ]} />
-          <Text style={[styles.meta, overdue && styles.metaOverdue]}>{formatDue(todo.due_date)}</Text>
-          {todo.reel_id && (
-            <Pressable onPress={() => onOpenReel(todo)} scaleTo={0.94} hitSlop={6} style={styles.sourceChip}>
-              <Icon name="play" size={9} color={colors.accentLight} />
-              <Text style={styles.sourceText}>View save</Text>
-            </Pressable>
-          )}
-        </View>
+        {!!meta && <Text style={[styles.meta, overdue && styles.metaOverdue]}>{meta}</Text>}
       </Pressable>
 
-      <Pressable onPress={() => onDelete(todo)} scaleTo={0.85} hitSlop={8} style={styles.del}>
-        <Icon name="trash" size={15} color={colors.textTertiary} />
-      </Pressable>
+      {todo.reel_id && (
+        <Pressable
+          onPress={() => onOpenReel(todo)}
+          scaleTo={0.95}
+          accessibilityRole="button"
+          accessibilityLabel="Open the save"
+        >
+          <SaveThumb id={todo.reel_id} url={todo.thumbnail_url} small={!now} />
+        </Pressable>
+      )}
     </MotiView>
   );
 });
@@ -214,10 +223,14 @@ export default function TodosScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { profile, displayName } = useAuth();
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [stats, setStats] = useState<TodoStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { profile } = useAuth();
+  const name = pickOfTheDay(TODO_ROLL_NAMES);
+  // What this phone already knows, painted on the first frame. The loader is only for a
+  // phone that has never held a list.
+  const [seed] = useState(heldSlate);
+  const [todos, setTodos] = useState<Todo[]>(seed?.items ?? []);
+  const [stats, setStats] = useState<TodoStats | null>(seed?.stats ?? null);
+  const [loading, setLoading] = useState(!seed);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -241,6 +254,8 @@ export default function TodosScreen() {
    * Cleared when the user changes that filter themselves, or leaves the screen.
    */
   const restored = useRef<Map<string, Todo>>(new Map());
+  /** Where the write counter stood when this screen came into view. */
+  const visit = useRef(0);
   const [undoFor, setUndoFor] = useState<Todo | null>(null);
   const { settings, update: updateSettings, ready: settingsReady } = useTodoSettings();
   // Set when a reel-linked task is completed: the "delete the saved card?" ask.
@@ -266,16 +281,15 @@ export default function TodosScreen() {
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     try {
-      // The device's own date decides what "today" means for the goal — see
-      // services/todoSettings.ts and the completed_on column.
-      const d = await api.listTodos(settings.showCompleted, todayISO());
+      const d = await fetchSlate(settings.showCompleted);
       // A refresh inside the undo window would otherwise resurrect the row the
       // user just deleted — the server hasn't been told yet, by design.
       // Both client-side facts the server can't know about, in one tested
       // place — see services/todoMerge.ts and its test.
-      setTodos(mergeTodoList(d.items, {
+      setTodos(shown => mergeTodoList(d.items, {
         dropId: pending.current?.todo.id,
         restored: restored.current,
+        shown: !isRefresh && todoWrites.mark() !== visit.current ? shown : undefined,
       }));
       setStats(d.stats);
       setError(null);
@@ -287,9 +301,25 @@ export default function TodosScreen() {
     }
   }, [settings.showCompleted]);
 
+  // Only matters when a reminder opens the app straight here, before the disk was read.
+  useEffect(() => {
+    if (seed) return;
+    slateRead().then(() => {
+      const h = heldSlate();
+      if (!h) return;
+      setStats(s => { if (!s) setTodos(h.items); return s ?? h.stats; });
+      setLoading(false);
+    });
+  }, [seed]);
+
+  // Whatever is on screen is what the next open starts from.
+  useEffect(() => {
+    if (stats) holdSlate(settings.showCompleted, todos, stats);
+  }, [todos, stats, settings.showCompleted]);
+
   // Changing the filter is an explicit instruction about what to show; a row
   // held open by Undo must not outlive it.
-  useEffect(() => { restored.current.clear(); }, [settings.showCompleted]);
+  useEffect(() => { restored.current.clear(); visit.current = todoWrites.mark(); }, [settings.showCompleted]);
 
   /**
    * Keep the scheduled reminders in step with the list.
@@ -317,6 +347,9 @@ export default function TodosScreen() {
     navigation.setOptions({ title: '' });
     if (settingsReady) load();
   }, [load, navigation, settingsReady]));
+  useFocusEffect(useCallback(() => {
+    visit.current = todoWrites.mark();
+  }, []));
 
   const toggle = useCallback(async (todo: Todo) => {
     const next = !todo.completed;
@@ -478,7 +511,13 @@ export default function TodosScreen() {
    * refresh, which nobody notices.
    */
   const onSaved = useCallback((saved: Todo, replaces?: string) => {
-    setTodos(ts => [...ts.filter(t => t.id !== saved.id && t.id !== replaces), saved]);
+    setTodos(ts => {
+      const was = ts.find(t => t.id === saved.id || t.id === replaces);
+      return [
+        ...ts.filter(t => t.id !== saved.id && t.id !== replaces),
+        { ...saved, thumbnail_url: saved.thumbnail_url ?? was?.thumbnail_url },
+      ];
+    });
   }, []);
 
   /** The create failed after the sheet closed. Take the draft back out and say why. */
@@ -510,13 +549,6 @@ export default function TodosScreen() {
       .filter(s => s.items.length > 0);
   }, [todos, settings.somedayFirst]);
 
-  // Computed here, not server-side: "overdue" depends on the DEVICE's calendar
-  // day, and a UTC-derived count would disagree with the sections below it.
-  const overdueCount = useMemo(
-    () => todos.filter(t => !t.completed && bucketOf(t.due_date) === 'overdue').length,
-    [todos],
-  );
-
   if (loading) {
     return <View style={styles.center}><MascotLoader /></View>;
   }
@@ -538,109 +570,31 @@ export default function TodosScreen() {
           />
         }
       >
-        {/* Header actions used to be a Home / Library / menu trio here. Home
-            and Library are TABS now, and the hamburger is the stack header's
-            global button — three duplicated controls removed (owner). */}
-
-        {/* ── Hero: "My" — big M, smaller y — then the rolling name. Nested
-            <Text> rather than two siblings, so the two sizes share one baseline
-            automatically instead of being nudged into alignment by hand. ── */}
-        {/* ⚠️ Was a "M(y)" lockup — an oversized M with a small inline y, then
-            the rolling name beside it at a different size. The owner didn't like
-            it, and it was the one screen in the app inventing its own header
-            grammar. This is the same eyebrow-then-title pair every other screen
-            uses (ask, help, save, pro, profile); the rolling name is simply the
-            title, and the eyebrow carries the numbers that were buried in the
-            dashboard below. */}
         <View style={styles.hero}>
-          <Label wide>
-            {stats
-              ? `${stats.open} open${stats.completed_today ? ` · ${stats.completed_today} done today` : ''}`
-              : 'Your slate'}
-          </Label>
-          <RollingTagline
-            lines={ROLL_LINES}
-            height={40}
-            intervalMs={5200}
-            numberOfLines={1}
-            alignLeft
-            shuffle
-            textStyle={styles.heroText}
-            style={styles.heroRoll}
-          />
+          <View style={styles.heroText}>
+            <Label wide>
+              {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+            </Label>
+            <Title numberOfLines={1}>{`${name.name} ${name.emoji}`}</Title>
+            <Text style={styles.heroSub}>
+              {stats ? `${stats.open} to do${stats.completed ? ` · ${stats.completed} done` : ''}` : ' '}
+            </Text>
+          </View>
+          <Pressable
+            style={styles.avatar}
+            onPress={() => { haptics.tap(); emitUi('openProfile'); }}
+            accessibilityRole="button"
+            accessibilityLabel="Your profile"
+          >
+            <Avatar value={profile.avatar} size={44} />
+          </Pressable>
         </View>
 
-        {/* ── Dashboard: whose slate, where you stand, and something to read ── */}
-        <View style={styles.dash}>
-          {/*
-            LAYOUT CHANGE: the goal bar used to run the full width of this card
-            with nobody's name on it. It is now the right-hand column of a
-            two-column head, with the picked face and the display name on the
-            left — so the row reads "PRASANNA · today's goal · 1/5" instead of
-            an unattributed statistic.
-
-            This is also the only place on the to-do screen the chosen avatar
-            appears. The hero above rolls through NAMES FOR THE LIST ("Order of
-            the Day", "Docket") — never the user's own name — so nothing here
-            duplicates it.
-
-            The head renders unconditionally; only the bar inside it is gated,
-            so switching the daily goal off in settings (TodoGoalBar returns
-            null) leaves a clean identity row rather than a dangling face.
-          */}
-          <View style={styles.dashHead}>
-            <Pressable
-              style={styles.dashAvatar}
-              onPress={() => { haptics.tap(); emitUi('openProfile'); }}
-              accessibilityLabel="Your profile"
-            >
-              <Avatar value={profile.avatar} size={30} />
-            </Pressable>
-            <View style={styles.dashHeadMain}>
-              <Label numberOfLines={1}>{displayName}</Label>
-              {/* Rendered only once settings have loaded, so the bar can't flash
-                  the default goal and then snap to the user's real one. */}
-              {settingsReady && stats?.completed_today !== null && stats?.completed_today !== undefined && (
-                <TodoGoalBar done={stats.completed_today} goal={settings.dailyGoal} />
-              )}
-            </View>
-          </View>
-
-          <View style={styles.statRow}>
-            <StatTile label="OPEN" value={stats?.open ?? 0} />
-            <StatTile label="DONE" value={stats?.completed ?? 0} tint={colors.success} />
-            <StatTile
-              label="OVERDUE"
-              value={overdueCount}
-              tint={overdueCount > 0 ? colors.danger : undefined}
-            />
-          </View>
-          {/* ⚠️ numberOfLines WAS 2 — half the height this card just gave up
-              (owner, 2026-09-17). It is still capped rather than free, for the
-              original reason: without a cap an over-long quote is sliced
-              through the middle of a word by `overflow: hidden`, and an honest
-              ellipsis beats a severed one. TODO_QUOTES' char budget was written
-              for two lines, so the longest few now truncate — accepted; they
-              roll, so nothing is the only thing the user ever sees. Trim the
-              long entries there if it reads badly, do not restore the line.
-
-              ⚠️ `height` IS REQUIRED HERE, not a nicety. `compact` is a FIXED
-              60px viewport (RollingTagline's COMPACT_H), sized for two 18px
-              lines plus roll slack — dropping to one line without it would
-              have cost the second line and saved ZERO height, which is the
-              opposite of the point. 34 leaves (34-18)/2 = 8px of travel, so it
-              still rolls rather than degrading to a crossfade. See
-              components/rollGeometry.ts for why that arithmetic is load-bearing
-              (the same "the Slate lines are cut off" bug, twice). */}
-          <RollingTagline
-            compact
-            shuffle
-            numberOfLines={1}
-            height={34}
-            lines={TODO_QUOTES}
-            style={styles.quotes}
-          />
-        </View>
+        {/* Rendered only once settings have loaded, so the bar can't flash the default
+            goal and then snap to the user's real one. */}
+        {settingsReady && stats?.completed_today != null && (
+          <TodoGoalBar done={stats.completed_today} goal={settings.dailyGoal} />
+        )}
 
         {error && (
           <Pressable style={styles.errorBanner} onPress={() => load()} scaleTo={0.99}>
@@ -662,33 +616,26 @@ export default function TodosScreen() {
              `EmptySlate` carries the screen-reader label the deleted text used to. */
           <EmptySlate />
         ) : (
-          grouped.map((section, i) => (
-            <MotiView
-              key={section.key}
-              from={{ opacity: 0, translateY: 8 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              transition={{ type: 'timing', duration: 260, delay: 60 * i }}
-              style={styles.section}
-            >
+          grouped.map(section => (
+            <View key={section.key} style={section.now && styles.sectionNow}>
               <View style={styles.sectionHead}>
-                <Text style={[styles.sectionLabel, section.key === 'overdue' && styles.sectionLabelWarn]}>
-                  {section.label}
-                </Text>
-                <Text style={styles.sectionCount}>{section.items.length}</Text>
+                <Label wide style={section.key === 'overdue' && { color: colors.danger }}>{section.label}</Label>
+                <Label>{String(section.items.length)}</Label>
               </View>
               {section.items.map(t => (
                 <TodoRow
                   key={t.id}
                   todo={t}
+                  now={section.now}
                   onToggle={toggle}
                   onEdit={openEdit}
                   onOpenReel={openReel}
-                  onDelete={remove}
                 />
               ))}
-            </MotiView>
+            </View>
           ))
         )}
+        {todos.length > 0 && <Text style={styles.quote}>{pickOfTheDay(TODO_QUOTES)}</Text>}
       </ScrollView>
 
       {/* ── Undo bar. Sits above the New task button and rises from beneath
@@ -740,6 +687,7 @@ export default function TodosScreen() {
         /* Edit failures only REPORT — the editor has already put the original
            row back. Routing them through onFailed would delete the task. */
         onError={setError}
+        onDelete={remove}
         onSaved={onSaved}
       />
 
@@ -801,71 +749,19 @@ export default function TodosScreen() {
 const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
-
+  content: { padding: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg, flexGrow: 1 },
 
   // ── Hero ────────────────────────────────────────────────────────────
-  hero: { gap: spacing.sm, marginBottom: spacing.md },
-  heroRoll: { flex: 1, alignSelf: 'auto' },
-  // Exactly kit's <Title> — this screen's heading should be indistinguishable
-  // from every other screen's, the only difference being that it rolls.
-  heroText: {
-    fontFamily: typeface.display, fontSize: font.xxl, color: colors.textPrimary,
-    letterSpacing: tracking.title,
-    textAlign: 'left', paddingHorizontal: 0, lineHeight: font.xxl * 1.05,
-    fontStyle: 'normal',
-  },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  heroText: { flex: 1, minWidth: 0, gap: 6 },
+  heroSub: { color: colors.textSecondary, fontFamily: typeface.body, fontSize: font.md },
+  // Square frame, 0 radius: the app went square on avatars everywhere.
+  avatar: { width: 46, height: 46, borderWidth: 1, borderColor: colors.border },
   gearBtn: {
     width: 50, height: 50, borderRadius: radius.md,
     backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
-
-  // ── Dashboard header ────────────────────────────────────────────────
-  // ⚠️ EVERY NUMBER HERE IS THE "box is taking a lot of space" FIX
-  // (owner, 2026-09-17) — padding md→sm, gap sm→xs. Read the note on StatTile
-  // before growing any of them back. Where the ~200pt went, so a future change
-  // can be weighed against it rather than guessed at:
-  //
-  //     padding      32 → 16      md → sm, both sides
-  //     avatar row   42 → 34      it set the head height, so it set the card's
-  //     stat row     48 → 24      stacked tiles → one baseline per stat
-  //     quote        65 → 39      2 lines in a 60pt viewport → 1 in 34
-  //     gaps         16 →  8      sm → xs, twice
-  //                 ───────────
-  //                 ~203 → ~121
-  //
-  // It earns that by being a strip above the list rather than a panel the list
-  // starts below.
-  dash: {
-    backgroundColor: colors.card, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: colors.border,
-    padding: spacing.sm, gap: spacing.xs,
-  },
-  // Two-column head: face on the left, name + goal stacked on the right.
-  dashHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  // Square frame, 0 radius — the app went square on avatars everywhere (the
-  // reference's circle was one of ITS signatures, not this system's).
-  // 42 → 34: the avatar set the head row's height, so it set the card's.
-  dashAvatar: {
-    width: 34, height: 34,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border,
-  },
-  // minWidth 0 so the name truncates inside the row instead of shoving the
-  // goal count off the right edge.
-  dashHeadMain: { flex: 1, minWidth: 0, gap: spacing.xs },
-  statRow: { flexDirection: 'row' },
-  // `baseline` rather than `center`: a 20pt number and a 10pt label centred
-  // against each other float apart — sitting them on one baseline is what makes
-  // the pair read as a single word ("12 OPEN") instead of two stacked things.
-  stat: {
-    flex: 1, flexDirection: 'row', alignItems: 'baseline',
-    justifyContent: 'center', gap: 5,
-  },
-  statValue: { color: colors.textPrimary, fontSize: font.lg + 2, fontWeight: '800', lineHeight: 24 },
-  statLabel: { color: colors.textTertiary, fontSize: 10, fontWeight: '800', letterSpacing: 1.1 },
-  quotes: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.xs },
 
   // ── Completion prompt ───────────────────────────────────────────────
   modalOverlay: {
@@ -905,52 +801,50 @@ const styles = themed(() => StyleSheet.create({
   errorText: { flex: 1, color: colors.danger, fontSize: font.xs },
 
 
-  section: { gap: spacing.sm },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  sectionLabel: { color: colors.textTertiary, fontSize: font.xs, fontWeight: '800', letterSpacing: 1.2 },
-  sectionLabelWarn: { color: colors.danger },
-  sectionCount: { color: colors.textTertiary, fontSize: font.xs, fontWeight: '700' },
+  sectionNow: { gap: spacing.sm },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
 
-  row: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm,
-    backgroundColor: colors.card, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.border, padding: spacing.sm + 4,
+  // Today and overdue: a card with the save's picture.
+  card: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 88,
+    backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.sm + 4, paddingLeft: spacing.md,
   },
-  check: { paddingTop: 1 },
+  cardTitle: { fontFamily: typeface.display, fontSize: font.lg, lineHeight: 23, letterSpacing: tracking.heading },
+  // Later: a plain line, so it never competes with today.
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+    paddingVertical: spacing.sm + 4, paddingLeft: spacing.md, paddingRight: spacing.sm + 4,
+    borderBottomWidth: 1, borderBottomColor: colors.ghostLine,
+  },
   checkBox: {
-    width: 21, height: 21, borderRadius: radius.full,
-    borderWidth: 1.5, borderColor: colors.borderLight,
+    width: 26, height: 26, borderRadius: radius.circle,
+    borderWidth: 1.5, borderColor: colors.textTertiary,
     alignItems: 'center', justifyContent: 'center',
   },
   checkBoxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-
-  rowDone: { borderColor: colors.success + '55' },
   burst: {
-    position: 'absolute', top: 1, left: 0,
-    width: 21, height: 21, borderRadius: radius.full,
-    borderWidth: 2, borderColor: colors.success,
+    position: 'absolute', top: 0, left: 0,
+    width: 26, height: 26, borderRadius: radius.circle,
+    borderWidth: 2, borderColor: colors.accent,
   },
-  rowBody: { flex: 1, gap: 3 },
-  rowTitle: { color: colors.textPrimary, fontSize: font.md, fontWeight: '600', lineHeight: 21 },
+  rowBody: { flex: 1, minWidth: 0, gap: 3 },
+  rowTitle: { color: colors.textPrimary, fontFamily: typeface.bodyBold, fontSize: font.md, lineHeight: 20 },
   rowTitleDone: { color: colors.textTertiary, textDecorationLine: 'line-through' },
-  rowDesc: { color: colors.textSecondary, fontSize: font.xs, lineHeight: 17 },
+  rowDesc: { color: colors.textSecondary, fontFamily: typeface.body, fontSize: font.sm, lineHeight: 17 },
 
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: 2 },
-  // Priority by SHAPE, not hue — see PRIORITY_MARK at the top of this file.
-  dot: { width: 7, height: 7, borderWidth: 1, borderColor: colors.textSecondary },
-  dotFilled: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
-  dotFaint: { borderColor: colors.ghostLine },
-  meta: { color: colors.textTertiary, fontSize: font.xs },
-  metaOverdue: { color: colors.danger, fontWeight: '700' },
+  meta: { color: colors.textTertiary, fontFamily: typeface.body, fontSize: font.sm },
+  metaOverdue: { color: colors.danger, fontFamily: typeface.bodyBold },
 
-  sourceChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 3,
-    backgroundColor: colors.accent + '18', borderRadius: radius.full,
-    paddingHorizontal: spacing.sm, paddingVertical: 2, marginLeft: spacing.xs,
+  thumb: {
+    width: 56, height: 72, borderRadius: radius.sm, overflow: 'hidden',
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardElevated,
   },
-  sourceText: { color: colors.accentLight, fontSize: 10, fontWeight: '700' },
+  thumbSmall: { width: 36, height: 46, borderRadius: 6 },
 
-  del: { paddingTop: 2 },
+  quote: {
+    color: colors.textTertiary, fontFamily: typeface.body, fontSize: font.sm, lineHeight: 18,
+    textAlign: 'center', paddingHorizontal: spacing.lg,
+  },
 
   // ── Undo bar ────────────────────────────────────────────────────────
   undoWrap: { position: 'absolute', left: 0, right: 0, paddingHorizontal: spacing.lg },
@@ -982,5 +876,5 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     borderRadius: radius.md, height: 50,
   },
-  addText: { color: colors.onAction, fontSize: font.md, fontWeight: '800' },
+  addText: { color: colors.onAction, fontFamily: typeface.display, fontSize: font.md },
 }));

@@ -21,10 +21,11 @@ MAX_OPEN_TODOS = 500
 _PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
-def _to_response(t: TodoDB) -> TodoResponse:
+def _to_response(t: TodoDB, thumbnail_url: str | None = None) -> TodoResponse:
     return TodoResponse(
         id=t.id,
         reel_id=t.reel_id,
+        thumbnail_url=thumbnail_url,
         title=t.title,
         description=t.description,
         priority=t.priority or "medium",
@@ -119,9 +120,15 @@ def list_todos(include_completed: bool = False, today: date | None = None,
 
     rows = all_rows if include_completed else [t for t in all_rows if not t.completed]
     items = sorted(rows, key=_sort_key)
+    # Just the picture column: a whole reel row carries its transcript.
+    linked = {t.reel_id for t in items if t.reel_id}
+    pictures = dict(
+        db.query(ReelDB.id, ReelDB.thumbnail_url)
+        .filter(ReelDB.user_id == user.id, ReelDB.id.in_(linked))
+    ) if linked else {}
     return TodoListResponse(
         total=len(items),
-        items=[_to_response(t) for t in items],
+        items=[_to_response(t, pictures.get(t.reel_id)) for t in items],
         stats=stats,
     )
 

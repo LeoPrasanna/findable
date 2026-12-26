@@ -1120,8 +1120,14 @@ if dropped, delete `docs/DESIGN_PROPOSAL.md` too.
 - [~] **Owner visual pass on signed-in screens.** The preview browser has no session, so
   the tab bar, the pinned CTAs, the rebuilt tile, paywall page 02, reel detail, todos and
   the workout screens have **never been seen by a human on a real build**.
+- [~] **Slate redesign (2026-12-26) — not yet seen on a real phone.** Opens from the copy on
+  the phone (`services/todoCache.ts`), pictures on the rows, nothing rolling, delete moved
+  into the edit sheet, and the empty Slate is now the deck of cards that stops on the app
+  icon (`EmptySlate.tsx`, motion in `emptyDeck.ts`). Checked in a headless browser only.
+  JS-only on the phone side, but the pictures need the backend half (`thumbnail_url` on
+  `GET /api/todos`) deployed.
 - [~] **Screens not recomposed** — `workout/[reelId]` and `workout/session/[reelId]` are
-  token-inherited only; `reel/[id]` and `todos` got targeted passes but keep card layouts
+  token-inherited only; `reel/[id]` got a targeted pass but keeps card layouts
   rather than the ruled-row grammar.
 
 ---
