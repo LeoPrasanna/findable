@@ -43,7 +43,7 @@ for (const s of SLOTS.slice(0, 2)) {
 }
 
 // It covers the app, so it has to stay short and has to end clear.
-assert.ok(DURATION <= 1000);
+assert.ok(DURATION <= 2000);
 assert.equal(FADE.at(-1), 0);
 assert.ok(!shown(SLOTS[0].far), 'the front slot never needs a far card');
 console.log('openingDeck: ok');

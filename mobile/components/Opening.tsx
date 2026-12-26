@@ -9,11 +9,11 @@ import {
 
 /**
  * The opening: the app icon's cards flick past, one lands and lights up, and the
- * app is there. One second, once per cold start (owner, 2026-12-26).
+ * app is there. Under two seconds, once per cold start (owner, 2026-12-26).
  *
  * constants/theme.ts rejects "decorative entry animation", and this is the one
  * agreed exception. What keeps it honest: it is an OVERLAY, so the session check
- * and the library load run underneath it and it costs the wait nothing.
+ * and the library load run underneath it, so on most starts it hides a wait rather than adding one.
  *
  * ⚠️ IT MUST NEVER BE ABLE TO TRAP ANYONE. Three independent ways out: the
  * animation ending, a timer that does not care whether the animation ran, and
@@ -56,7 +56,7 @@ export const Opening = memo(function Opening() {
   const started = useRef(false);
 
   useEffect(() => {
-    const id = setTimeout(() => setDone(true), DURATION * 2.5);
+    const id = setTimeout(() => setDone(true), DURATION + 1500);
     return () => clearTimeout(id);
   }, []);
 

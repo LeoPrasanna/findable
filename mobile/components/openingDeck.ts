@@ -18,7 +18,8 @@
  *
  * Units are the icon's own 256-unit canvas (mobile/assets/brand/icon.svg).
  */
-export const DURATION = 1000;
+/** Was 1000: the cards went past too fast to see (owner, 2026-12-26). */
+export const DURATION = 1800;
 /** Everything has landed by here; the rest is the fade into the app. */
 export const FADE_FROM = 0.84;
 

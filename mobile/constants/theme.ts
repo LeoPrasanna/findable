@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * Reject:   any hue in the chrome · rounded corners · shadows/elevation ·
  *           gradients on controls · filled colour CTAs · a hue per category ·
  *           weight above 500 · decorative entry animation (one agreed exception:
- *           components/Opening.tsx, a second long, once per cold start).
+ *           components/Opening.tsx, under two seconds, once per cold start).
  *
  * ── Why this replaced a colour-first system ──────────────────────────────────
  * The outgoing direction rotated four saturated brand colours across card

@@ -73,7 +73,7 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
   spends no colour of its own — the saved content is the only colour on screen.
 - 🔖 **The icon is a deck of saves** — a bookmark in front, cards stepping back
   either side. On a cold start those cards flick past and one lands and lights up:
-  one second, drawn over the app while it loads, so it adds no wait. Its first frame
+  under two seconds, drawn over the app while it loads. Its first frame
   is the native splash exactly. Sources: `mobile/assets/brand/*.svg`
 - 🌗 **Light / Dark / System**, switched live from the profile panel. Everything that
   colour used to encode is re-encoded so it survives an achromatic palette *and*
