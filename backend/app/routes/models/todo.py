@@ -12,6 +12,7 @@ class TodoResponse(BaseModel):
     id: str
     # null once the linked reel is deleted — the todo survives it, see TodoDB.
     reel_id: Optional[str]
+    thumbnail_url: Optional[str] = None   # the linked save's picture; only the list fills it
     title: str
     description: Optional[str]
     priority: Priority

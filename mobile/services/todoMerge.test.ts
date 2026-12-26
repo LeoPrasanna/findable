@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mergeTodoList } from './todoMerge.ts';
+import { mergeTodoList, reopenSlate, writeGuard } from './todoMerge.ts';
 import type { Todo } from './api';
 
 /**
@@ -92,5 +92,47 @@ assert.deepEqual(
   ['a'],
   're-deleting a restored row leaves it gone',
 );
+
+/* ── a refresh that lands after the user has started ticking ─────────────── */
+
+assert.deepEqual(
+  mergeTodoList([todo('new'), todo('c'), todo('a')], { shown: [todo('a'), todo('b', true), todo('c')] }).map(t => t.id),
+  ['a', 'b', 'c', 'new'],
+  'the ticked task stays, and stays where it was',
+);
+assert.deepEqual(
+  ids(mergeTodoList([todo('a')], { shown: [todo('a'), todo('gone')] })),
+  ['a'],
+  'an open task deleted on another device still goes',
+);
+
+/* ── opening from the copy on the phone ──────────────────────────────────── */
+
+const stats = { total: 9, open: 2, completed: 7, completed_today: 3 };
+const held = { user: 'u', day: '2026-12-25', all: false, items: [todo('a'), todo('b', true)], stats };
+
+assert.deepEqual(ids(reopenSlate(held, '2026-12-25').items), ['a'], 'a task ticked last time is gone on the next open');
+assert.deepEqual(ids(reopenSlate({ ...held, all: true }, '2026-12-25').items), ['a', 'b'], 'unless finished tasks are being shown');
+assert.equal(reopenSlate(held, '2026-12-25').stats.completed_today, 3);
+assert.equal(reopenSlate(held, '2026-12-26').stats.completed_today, 0, "yesterday's progress is not today's");
+
+/* ── a reply that a tick has overtaken ───────────────────────────────────── */
+
+const g = writeGuard();
+let mark = g.mark();
+assert.ok(g.fresh(mark), 'nothing was written, so the reply is good');
+g.begin();
+assert.ok(!g.fresh(mark), 'a write that is still on its way spoils it');
+let settled = false;
+const wait = g.settled().then(() => { settled = true; });
+g.begin();
+g.end();
+await Promise.resolve();
+assert.ok(!settled, 'one of two writes is still out');
+g.end();
+await wait;
+assert.ok(!g.fresh(mark), 'and so does one that has finished');
+mark = g.mark();
+assert.ok(g.fresh(mark), 'asking again after it settled is good');
 
 console.log('todoMerge: all assertions passed');
