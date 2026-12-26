@@ -53,13 +53,15 @@ because a pause is reversible. A deletion would not have been.
 Icon 58 ("Steps": a bookmark with cards stepping back either side) replaces the ember
 bookmark everywhere: iPhone, Android round, Android tinted, favicon, native splash (now
 with its own dark drawing, 125pt wide instead of 47). `components/Opening.tsx` plays the
-same cards for one second over the app on a cold start.
+same cards for 1.8 seconds over the app on a cold start (was 1; the owner found it too fast).
 
 - [ ] 👤 🔴 **Trademark check on the icon before a public launch.** 33 rival App Store icons
   were compared by eye and none match, but several use a bookmark. That is not a legal check.
 - [ ] 👤 **Look at it on both phones**: the hand-over from the still splash to the moving one
   (should be invisible), light and dark, Reduce Motion (should hold still and fade), and
   Android themed icons (the old file was a solid square there, the new one is see-through).
+- [ ] 👤 **Try the + screen on an iPhone.** The box only pastes now, with no keyboard. Copy a link
+  from Instagram, YouTube and Safari in turn: each should land, after one "Allow Paste" question.
 - [ ] **If the opening needs tuning, that is an OTA.** Timing and motion live in
   `components/openingDeck.ts`. Only the still splash and the icon itself need a build.
 - Sound in the opening was considered and turned down (2026-12-26): it would play on every
