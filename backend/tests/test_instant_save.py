@@ -14,6 +14,7 @@ from app.database import Base, ReelDB, AiUsageDB, get_db
 from app.quota import quota_subject
 from app.auth import get_current_user, AuthUser
 from app.routes import reels as reels_module
+from app import ratelimit
 
 USER = "user-instant"
 
@@ -61,6 +62,8 @@ def env(monkeypatch):
     monkeypatch.setattr(reels_module.extractor, "extract_info", lambda url: dict(FAKE_INFO))
     monkeypatch.setattr(reels_module.summarizer, "summarize",
                         lambda platform, title, text, meta=None: dict(FAKE_AI))
+
+    ratelimit._store.clear()      # per-IP buckets are process-global; TestClient is one IP
 
     yield TestClient(app), TestingSession
     app.dependency_overrides.clear()
@@ -264,3 +267,46 @@ def test_summarize_now_runs_full_even_when_gated(env, monkeypatch):
     assert r.status_code == 200, r.text
     assert calls == ["full"], f"a paid-for summary must be the full one, got {calls}"
     assert _get_reel(Session, rid).summary == FAKE_AI["summary"]
+
+
+@pytest.mark.parametrize("first, again", [
+    # The pairs found duplicated in the live library, then the other platforms.
+    ("https://www.instagram.com/reel/Ddt1COOvv1q", "https://www.instagram.com/reel/Ddt1COOvv1q?stkn=MTBh"),
+    ("https://www.youtube.com/shorts/x_h8o4Ohm2g", "https://youtube.com/watch?v=x_h8o4Ohm2g"),
+    ("https://www.instagram.com/p/DAbc?srtk=1", "https://www.instagram.com/p/DAbc?obrf=2"),
+    ("https://www.tiktok.com/@a/video/7301234567890123456", "https://www.tiktok.com/@a/video/7301234567890123456?is_from_webapp=1"),
+    ("https://www.threads.net/@a/post/C1a", "https://www.threads.com/@a/post/C1a?xmt=AQ"),
+])
+def test_sharing_the_same_post_again_returns_the_first_card_and_costs_nothing(env, first, again):
+    client, Session = env
+    one = client.post("/api/reels/save", json={"url": first}).json()
+    two = client.post("/api/reels/save", json={"url": again}).json()
+    assert two["id"] == one["id"]
+    with Session() as db:
+        assert db.query(ReelDB).count() == 1
+        assert db.query(AiUsageDB).filter(AiUsageDB.user_id == QUOTA_KEY).one().count == 1
+
+
+def test_different_posts_and_other_people_still_get_their_own_card(env):
+    client, Session = env
+    for url in ("https://www.instagram.com/reel/AAAA?stkn=1", "https://www.instagram.com/reel/AAAB?stkn=1",
+                "https://www.instagram.com/reel/aaaa?stkn=1"):     # ids are case-sensitive
+        assert client.post("/api/reels/save", json={"url": url}).status_code == 200
+    app.dependency_overrides[get_current_user] = lambda: AuthUser(id="someone-else", email="o@e.co")
+    client.post("/api/reels/save", json={"url": "https://www.instagram.com/reel/AAAA"})
+    with Session() as db:
+        assert db.query(ReelDB).filter(ReelDB.user_id == USER).count() == 3
+        assert db.query(ReelDB).filter(ReelDB.user_id == "someone-else").count() == 1
+
+
+def test_a_full_library_is_searched_quickly(env):
+    import time
+    from datetime import datetime
+    client, Session = env
+    with Session() as db:
+        db.add_all(ReelDB(user_id=USER, url=f"https://www.instagram.com/reel/Z{n}?stkn={n}", platform="instagram",
+                          title="t", created_at=datetime(2026, 1, 1)) for n in range(500))
+        db.commit()
+        t = time.perf_counter()
+        assert reels_module._saved_card("https://www.instagram.com/reel/Z499", AuthUser(id=USER), db) is not None
+        assert time.perf_counter() - t < 0.25

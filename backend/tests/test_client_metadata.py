@@ -229,3 +229,11 @@ def test_client_title_is_cleaned_like_any_other(env):
         title="13M views · 445K reactions | Here's 10 Years Of Therapy | Chris Williamson"))
     assert r.status_code == 200, r.text
     assert r.json()["title"] == "Here's 10 Years Of Therapy | Chris Williamson"
+
+
+def test_caption_is_accepted_from_another_link_to_the_same_post(env):
+    """Sharing a post again returns the first card, so its caption arrives with the new link."""
+    client, Session = env
+    rid = _make_reel(Session)
+    r = client.post(f"/api/reels/{rid}/client-metadata", json=_payload(url=IG_URL + "?stkn=abc"))
+    assert r.status_code == 200 and r.json()["summary"] == FAKE_AI["summary"]

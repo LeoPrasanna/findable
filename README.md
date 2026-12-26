@@ -236,7 +236,7 @@ All `/api/*` routes require a Supabase `Bearer` token and are scoped to the call
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/reels/save` | Save a URL — returns instantly; extraction + summary run in the background |
+| `POST` | `/api/reels/save` | Save a URL — returns instantly; extraction + summary run in the background. Sharing a post you already have returns that card, whatever the link looks like |
 | `POST` | `/api/reels/share-save` | Same work, authenticated by `X-Share-Key` — the Android invisible-share Activity, which runs outside the JS runtime and has no Supabase session |
 | `POST` / `DELETE` | `/api/account/share-key` | Mint / revoke that key. It is save-scoped **because it authenticates only the route above** — no read, no delete, no AI, no account access |
 | `POST` | `/api/reels/import/check` | What an import would do: which links are new, and how much room is left. Changes nothing — **Pro/trial** |

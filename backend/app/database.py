@@ -40,7 +40,7 @@ class ReelDB(Base):
     # doesn't fail; every new save sets it. Indexed — every list/search filters on it.
     user_id = Column(String, nullable=True, index=True)
     # NOT globally unique: two users may save the same link. Dedup is per-user in the
-    # save route (url + user_id). Indexed for that lookup.
+    # save route, by post rather than URL (extractor.post_key).
     url = Column(String, nullable=False, index=True)
     platform = Column(String, nullable=False)
     title = Column(Text, nullable=True)
