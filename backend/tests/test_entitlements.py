@@ -191,30 +191,40 @@ class TestTrialContinuity:
 
 
 class TestSaveCap:
-    """⚠️ EVERY TIER IS CAPPED NOW (owner, 2026-09-11): 50 free, 500 on trial and
+    """⚠️ EVERY TIER IS CAPPED NOW (owner): 50 free, 100 on trial, 1000 on
     pro. Previously free was 20 and everything above it was UNLIMITED. These
     tests shrink the limits rather than seeding hundreds of rows — the mechanism
     is what is under test, and the numbers are asserted once, below."""
 
-    def test_the_caps_are_fifty_free_one_hundred_trial_five_hundred_paid(self, env):
+    def test_the_caps_are_fifty_free_one_hundred_trial_one_thousand_paid(self, env):
         _, Session = env
         assert settings.FREE_SAVE_LIMIT == 50
         assert settings.TRIAL_SAVE_LIMIT == 100
-        assert settings.PRO_SAVE_LIMIT == 500
+        assert settings.PRO_SAVE_LIMIT == 1000
         db = Session()
         try:
             trial = entitlements_for(AuthUser(id="u-t1", email="t1@b.co"), db)
             pro = entitlements_for(
                 AuthUser(id="u-p1", email="p1@b.co", claims={"app_metadata": {"tier": "pro"}}), db)
-            # ⚠️ 100, NOT 500. A 10x drop from trial to free meant the most engaged
+            # ⚠️ 100, NOT PRO'S NUMBER. A 10x drop from trial to free meant the most engaged
             # trial users — the cohort most likely to convert — landed hardest the day
             # it ended. 2x leaves a cliff a person can climb down.
             assert trial.save_limit == 100
-            assert pro.save_limit == 500
+            assert pro.save_limit == 1000
             # No tier may be uncapped: an unlimited promise cannot be priced.
             assert trial.save_limit is not None and pro.save_limit is not None
         finally:
             db.close()
+
+    def test_a_full_pro_library_fits_in_one_list_response(self, env):
+        """The app builds search from ONE GET /api/reels. A cap above what that call
+        returns would drop the oldest saves from search without an error anywhere."""
+        client, Session = env
+        c = client(AuthUser(id="u-full", email="full@b.co", claims={"app_metadata": {"tier": "pro"}}))
+        _seed_reels(Session, "u-full", settings.PRO_SAVE_LIMIT)
+        body = c.get("/api/reels?limit=1000").json()
+        assert len(body["items"]) == body["total"] == settings.PRO_SAVE_LIMIT
+        assert not any(i["locked"] for i in body["items"])
 
     def test_expired_user_at_cap_cannot_save(self, env, monkeypatch):
         client, Session = env

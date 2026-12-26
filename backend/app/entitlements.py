@@ -12,10 +12,10 @@ Three effective tiers:
          trickle, not zero — a dead app uninstalls, a limited app upsells).
          Saves still get a full automatic summary — see FREE_AUTO_SUMMARY.
 
-⚠️ EVERY TIER IS CAPPED (owner, 2026-09-11): 50 free, 500 pro. It used to be 20
+⚠️ EVERY TIER IS CAPPED (owner): 50 free, 1000 pro (500 until 2026-12-26). It used to be 20
 on free and UNLIMITED above, so the paid tier's storage promise was "no limit" — a
 promise with no ceiling is one you cannot price and cannot budget for. Saves remain
-a real upgrade lever; a 10x difference is the lever.
+a real upgrade lever; the size of the difference is the lever.
 
 ⚠️ THE TRIAL GOT ITS OWN CAP OF 100 (owner, 2026-10-06), which REVERSES part of
 the above. The trial keeps the paid AI limit — that is what paying feels like — but

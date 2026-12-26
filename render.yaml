@@ -74,7 +74,7 @@ services:
       - key: FREE_SAVE_LIMIT         # code default: 50
         value: "50"
       - key: PRO_SAVE_LIMIT          # pro only
-        value: "500"
+        value: "1000"
       - key: TRIAL_SAVE_LIMIT        # code default: 100
         value: "100"
       # ── Secrets — set in THIS service's dashboard (savehere-dev project) ──────
@@ -141,7 +141,7 @@ services:
   #     # live implies a working purchase flow, which is exactly the condition
   #     # that makes the real 50 correct.
   #     - key: PRO_SAVE_LIMIT          # pro only
-  #       value: "500"
+  #       value: "1000"
   #     - key: TRIAL_SAVE_LIMIT        # code default: 100
   #       value: "100"
   #     - key: ANTHROPIC_API_KEY

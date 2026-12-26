@@ -93,18 +93,18 @@ class Settings:
     # Trial length in days, counted from the user's first authenticated request.
     TRIAL_DAYS: int = int(os.getenv("TRIAL_DAYS", "10"))
     # Total saves allowed, per tier (owner, 2026-09-11). Saves ARE a paywall
-    # again: 50 free, 500 on Pro. A brief 1000-for-everyone version existed for
+    # again: 50 free, 1000 on Pro. A brief 1000-for-everyone version existed for
     # about an hour and was reverted because it left the paid tier with nothing
     # to sell but the AI quota.
-    #
-    # Trial deliberately gets the PRO number — the trial exists to show what
-    # paying feels like, and a trial that quietly caps at the free number
-    # teaches the wrong thing about the product.
     #
     # Past the cap, new saves are refused AND everything but the newest `save_limit`
     # saves locks: listed and deletable, not openable. See app/library_lock.py.
     FREE_SAVE_LIMIT: int = int(os.getenv("FREE_SAVE_LIMIT", "50"))
-    PRO_SAVE_LIMIT: int = int(os.getenv("PRO_SAVE_LIMIT", "500"))
+    # ⚠️ 1000 IS ALSO THE MOST THE APP CAN SEARCH (raised from 500 by the owner,
+    # 2026-12-26). GET /api/reels returns at most 1000 rows and the app's search index is
+    # built from one such call, so a higher cap would silently drop the oldest saves from
+    # search. Page that fetch (mobile/services/libraryIndex.ts) before raising this.
+    PRO_SAVE_LIMIT: int = int(os.getenv("PRO_SAVE_LIMIT", "1000"))
     # ⚠️ THE TRIAL NO LONGER GETS THE PRO CAP (owner, 2026-10-06), and this
     # REVERSES the 2026-09-11 reasoning that it should. That argument was "a trial
     # that caps at the free number teaches the wrong thing about the product", and
