@@ -315,7 +315,16 @@ Owner testing 1.0.12 on 2026-09-25.
 
 ## 🔴 Monetization — required before launch
 
-- [x] **Save caps are per tier: 50 free, 500 trial/pro** (owner, 2026-09-11).
+- [x] **Pro holds 1,000 saves, up from 500** (owner, 2026-12-26). AI cost is unchanged: Ask
+  sends the 12 best matches at any size. **1,000 is the ceiling:** search is built from one
+  `GET /api/reels`, which returns at most 1,000. Page `libraryIndex.ts` before going higher.
+- [ ] 🔴 **Old Instagram saves lose their picture, and bigger libraries show it more.** We store
+  only a link, Instagram's expire after about 5 days, and `thumbRefresh.ts` repairs 40 per app
+  session. Proposed: keep a small copy on the phone (nothing extra stored on our side). Fix
+  before promoting "1,000 saves". Check first whether it needs a native build.
+- [ ] **Long scrolling is untested past 262 saves.** The library grid keeps every loaded tile
+  mounted (`app/index.tsx`). Try 1,000 on an older Android phone.
+- [x] **Save caps are per tier: 50 free, 500 trial/pro** (owner, 2026-09-11; Pro is 1,000 now).
   Replaces 20-on-free with **unlimited** above it — an unlimited storage promise
   is one you cannot price and cannot budget for. Trial gets the PAID number on
   purpose: a trial that quietly caps at the free number teaches the wrong thing

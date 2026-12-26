@@ -286,7 +286,7 @@ All `/api/*` routes require a Supabase `Bearer` token and are scoped to the call
 Every AI feature spends Claude tokens, so spend is bounded in four independent layers:
 
 1. **Per-user daily quota** — the real ceiling. Every AI action (summary, re-summary, recipe, workout, itinerary, ask) draws from one budget keyed on the Supabase user id. The charge is a single **atomic conditional `UPDATE`**, so concurrent requests can't overshoot; it's DB-backed, so it survives restarts and can't be reset by rotating IPs. Any new AI endpoint **must** call `charge_ai_action()`.
-2. **Tier limits** — trial 10/day + 100 saves, post-trial free 3/day + 50 saves, pro 20/day + 500 saves (all env-tunable). Saves past a cap are **locked, never deleted** — `app/library_lock.py`.
+2. **Tier limits** — trial 10/day + 100 saves, post-trial free 3/day + 50 saves, pro 20/day + 1,000 saves (all env-tunable). Saves past a cap are **locked, never deleted** — `app/library_lock.py`.
 3. **Per-reel caps** — recipes/tasks generate once (then you edit by hand), workouts ×3, itineraries ×3.
 4. **Per-IP burst guard** — an anti-loop layer beneath the quota, proxy-aware (`X-Forwarded-For` is read from the right past `TRUSTED_PROXY_HOPS`, so a client can't forge it).
 
