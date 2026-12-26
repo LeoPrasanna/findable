@@ -4,46 +4,62 @@
  * @expo/fingerprint hashes package.json's scripts block. See mobile/AGENTS.md.
  */
 import assert from 'node:assert/strict';
-import { TIMES, SLOTS, LIT, POP, RING, NAME, FADE, DURATION, FADE_FROM, shown } from './openingDeck.ts';
+import * as deck from './openingDeck.ts';
+import type { Track } from './openingDeck.ts';
 
+const { SECONDS, FADE_FROM, SIDE, SIDE_SHOWN, FOUND, BOOKMARK, QUERY, ENDS, TYPED, CURSOR, BOX, LIT, POP, RING, NAME, FADE } = deck;
+
+/** What the phone's own interpolation does with a table. */
+const at = ({ inputRange: a, outputRange: b }: Track, t: number) => {
+  if (t <= a[0]) return b[0];
+  const i = a.findIndex(x => x >= t);
+  if (i < 0) return b.at(-1)!;
+  return a[i] === a[i - 1] ? b[i] : b[i - 1] + ((b[i] - b[i - 1]) * (t - a[i - 1])) / (a[i] - a[i - 1]);
+};
 const near = (a: number, b: number, msg: string) => assert.ok(Math.abs(a - b) < 0.02, `${msg}: ${a} vs ${b}`);
 
 // Animated.interpolate throws on a mismatched or descending table, and it would
 // throw at launch, on the first screen. This is the check that matters most.
-const tables = [LIT, POP, RING.scale, RING.opacity, NAME, FADE,
-  ...SLOTS.flatMap(s => [s.x, s.play, ...[s.card, s.near, s.far].flatMap(l => [l.opacity, l.scaleX, l.scaleY])])];
-for (const t of tables) {
-  assert.equal(t.length, TIMES.length);
-  assert.ok(t.every(Number.isFinite));
+const isTrack = (v: any): v is Track => Array.isArray(v?.inputRange);
+const all = (v: any): Track[] => (isTrack(v) ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(all) : []);
+const tracks = all({ ...deck });
+assert.ok(tracks.length > 20, 'found the tables');
+for (const { inputRange, outputRange } of tracks) {
+  assert.equal(inputRange.length, outputRange.length);
+  assert.ok([...inputRange, ...outputRange].every(Number.isFinite));
+  assert.ok(inputRange.every((t, i) => i === 0 || t >= inputRange[i - 1]), 'times must ascend');
+  assert.ok(inputRange[0] >= 0 && inputRange.at(-1)! <= SECONDS, 'nothing outside the opening');
 }
-assert.ok(TIMES.every((t, i) => i === 0 || t > TIMES[i - 1]), 'times must ascend');
-assert.equal(TIMES[0], 0);
-assert.equal(TIMES.at(-1), 1);
 
 // The first frame must BE the native splash, or the handoff blinks; the frame
-// before the fade must be the icon again.
-for (const i of [0, TIMES.findIndex(t => t >= FADE_FROM)]) {
-  near(SLOTS[0].x[i], 0, 'bookmark centred');
-  near(SLOTS[0].card.opacity[i], 1, 'bookmark shown');
-  near(SLOTS[0].near.opacity[i], 0, 'nothing grey in the notch');
-  assert.deepEqual([1, 2].map(s => Math.round(SLOTS[s].x[i])).sort((a, b) => a - b), [-40, 40]);
-  assert.deepEqual([3, 4].map(s => Math.round(SLOTS[s].x[i])).sort((a, b) => a - b), [-76, 76]);
-  near(SLOTS[1].near.scaleX[i], 1, 'near card at its own size');
-  near(SLOTS[3].far.scaleX[i], 1, 'far card at its own size');
-  near(LIT[i], 1, 'play lit');
+// before the fade must be the icon again, with the name.
+for (const t of [0, FADE_FROM]) {
+  near(at(LIT, t), 1, 'play lit');
+  near(at(POP, t), 1, 'play at rest');
+  near(at(BOOKMARK, t), 1, 'bookmark at rest');
+  near(at(FOUND.shown, t), 0, 'no reel');
+  near(at(RING.shown, t), 0, 'no ring');
+  near(at(BOX.shown, t), 0, 'no search box');
+  near(at(FADE, t), 1, 'covering the app');
 }
-near(POP[0], 1, 'play at rest');
+SIDE.forEach(s => near(at(s.travel, 0), 0, 'side reels start off screen'));
+near(at(SIDE_SHOWN, FADE_FROM), 0, 'side reels have become the cards');
+near(at(NAME.shown, 0), 0, 'no name yet');
+near(at(NAME.shown, FADE_FROM), 1, 'the name is the answer');
 
-// No card may jump sideways between two real frames (the EPS pairs are the
-// swaps, and are far shorter than a frame).
-for (const s of SLOTS.slice(0, 2)) {
-  s.x.forEach((x, i) => {
-    if (i && TIMES[i] - TIMES[i - 1] > 0.001) assert.ok(Math.abs(x - s.x[i - 1]) < 45, `jump at ${TIMES[i]}`);
-  });
-}
+// The story, in order: everything is home before the search ends, and only then does one come up.
+SIDE.forEach(s => near(at(s.travel, 1), 1, 'home before the search ends'));
+near(at(FOUND.y, 1), 0, 'the pasta reel waits behind the bookmark');
+near(at(FOUND.shown, 0.85), 0, 'out of sight, or it shows in the notch');
+near(at(FOUND.y, 1.4), -106, 'and comes up');
+near(at(FOUND.outline, 1.4), 1, 'marked as the one');
+
+// The whole phrase has been typed before the cursor and its strip go.
+assert.equal(ENDS.length, QUERY.length + 1);
+assert.ok(ENDS.every((x, i) => i === 0 || x > ENDS[i - 1]));
+near(at(TYPED, CURSOR.inputRange[0]), ENDS.at(-1)!, 'all typed');
 
 // It covers the app, so it has to stay short and has to end clear.
-assert.ok(DURATION <= 2000);
-assert.equal(FADE.at(-1), 0);
-assert.ok(!shown(SLOTS[0].far), 'the front slot never needs a far card');
+assert.ok(FADE_FROM <= 2 && SECONDS <= 2.2);
+assert.equal(at(FADE, SECONDS), 0);
 console.log('openingDeck: ok');
