@@ -852,8 +852,8 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
   - [x] **Four messages were wrong about the library lock** (2026-12-26). The library popup told
     free users over the limit "nothing you've kept is locked"; the trial warning and the menu's
     trial note left the lock out; the locked-tile popup said "read-only" for saves that can't be
-    opened. Next server change: the 403 text in `routes/reels.py` and `routes/workout.py` also
-    says "read-only", and comments in `config.py` and `entitlements.py` still deny the lock.
+    opened. The server's own refusal said it too, in two copies; both now use
+    `library_lock.locked_detail`, which does not offer Pro to someone who already has it.
   - [ ] 🔴 **`docs/APP_STORE_LISTING.md` is out of date**: it promises a trial with "unlimited
     saves" (it is 100). Check every claim in it before a store submission.
   - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes

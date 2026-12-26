@@ -127,13 +127,7 @@ def _get_owned_reel_or_404(reel_id: str, user: AuthUser, db: Session,
         ent = entitlements_for(user, db)
         raise HTTPException(
             status_code=403,
-            # Says what happened, why, and BOTH ways out. A lock with one way out
-            # that costs money reads as a hostage note.
-            detail=(
-                f"This save is locked. Your library holds more than the {ent.save_limit} "
-                f"your plan keeps open, so the oldest are read-only — nothing has been "
-                f"deleted. Delete some newer saves to unlock it, or go Pro."
-            ),
+            detail=library_lock.locked_detail(ent),
         )
     return reel
 
@@ -169,8 +163,8 @@ def save_reel(body: ReelSaveRequest,
         return _to_response(existing)
 
     # Post-trial free tier: total saves are capped. Enforced here (server-side,
-    # before the card is created) and only for NEW saves — the library itself is
-    # never locked, and deleting below the cap re-opens saving. Soft cap under
+    # before the card is created) and only for NEW saves; what happens to the ones
+    # already past the cap is app/library_lock.py. Soft cap under
     # concurrency (two parallel saves at 19 can land 21) — acceptable.
     ent = entitlements_for(user, db)
     if ent.save_limit is not None:

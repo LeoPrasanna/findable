@@ -7,8 +7,8 @@ Three effective tiers:
   trial  free account inside its trial window (TRIAL_DAYS from the first
          authenticated request + trial_extra_days). Unlimited saves,
          AI_DAILY_LIMIT per day.
-  free   trial expired. Library stays fully usable (view/search/notes/delete);
-         NEW saves capped at FREE_SAVE_LIMIT; AI_FREE_DAILY_LIMIT per day (a
+  free   trial expired. The newest FREE_SAVE_LIMIT saves stay open, older ones lock
+         (app/library_lock.py) and new saves are refused at the cap; AI_FREE_DAILY_LIMIT per day (a
          trickle, not zero — a dead app uninstalls, a limited app upsells).
          Saves still get a full automatic summary — see FREE_AUTO_SUMMARY.
 

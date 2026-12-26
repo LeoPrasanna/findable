@@ -162,6 +162,17 @@ class TestEnforcement:
         assert "locked" in detail.lower()
         assert "nothing has been" in detail.lower() and "deleted" in detail.lower()
         assert "Delete some newer saves" in detail and "Pro" in detail
+        # It said "read-only" until 2026-12-26, for a save the same response refuses to open.
+        assert "can't be opened" in detail and "read-only" not in detail
+        # The workout routes refuse through their own helper. Same rule, same words.
+        w = c.get("/api/reels/u-read-r7/workout")
+        assert (w.status_code, w.json()["detail"]) == (403, detail)
+
+    def test_pro_is_not_sold_to_someone_who_has_it(self):
+        from types import SimpleNamespace
+        from app.library_lock import locked_detail
+        assert "Pro" not in locked_detail(SimpleNamespace(tier="pro", save_limit=500))
+        assert "Pro" in locked_detail(SimpleNamespace(tier="trial", save_limit=100))
 
     def test_an_open_save_is_unaffected(self, env, monkeypatch):
         c, _ = self._over_cap(env, monkeypatch, "u-open")
