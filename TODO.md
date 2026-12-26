@@ -1144,6 +1144,9 @@ if dropped, delete `docs/DESIGN_PROPOSAL.md` too.
   into the edit sheet, and the empty Slate is now the deck of cards that stops on the app
   icon (`EmptySlate.tsx`, motion in `emptyDeck.ts`). Seen on an
   iPhone 2026-12-26: the front card of the empty picture was misplaced on later visits (fixed).
+  **Sheets made calm (2026-12-26):** New task and Settings open with only the current answers;
+  a tap on one shows its choices (`Choices.tsx`). No headings or hint text, nothing removed.
+  Checked in a browser only: look at the keyboard with New task open, on both phones.
   JS-only on the phone side, but the pictures need the backend half (`thumbnail_url` on
   `GET /api/todos`) deployed.
 - [~] **Screens not recomposed** — `workout/[reelId]` and `workout/session/[reelId]` are
