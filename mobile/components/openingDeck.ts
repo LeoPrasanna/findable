@@ -1,109 +1,78 @@
 /**
- * The motion of the opening animation, as plain numbers.
+ * The motion of the opening animation, as plain numbers. `Opening.tsx` only draws.
  *
- * The app icon is a deck: a bookmark in front, cards stepping back either side.
- * Opening the app flicks two cards past and settles on the third, which lights
- * up — "found it". This file works out where every card is on every frame;
- * `Opening.tsx` only draws.
+ * The app in two seconds: the reels you saved slide in and become the icon's cards,
+ * someone types "that pasta reel", and that one comes up (owner's pick, 2026-12-26).
  *
- * ⚠️ WHY PRECOMPUTED ARRAYS INSTEAD OF WORKLETS. The JS thread is at its busiest
- * exactly now (first render, session check, library load), so nothing here may
- * run on it per frame. Handing `Animated.interpolate` a table keeps the whole
- * thing on the native driver, and a table can be checked by plain node.
+ * ⚠️ WHY TABLES INSTEAD OF WORKLETS. The JS thread is at its busiest exactly now (first
+ * render, session check, library load), so nothing here may run on it per frame. A table
+ * goes to the native driver once, and plain node can check it.
  *
- * ⚠️ SIX SLOTS, NOT SIX CARDS. RN cannot animate zIndex on the native driver, so
- * each slot is a DEPTH (0 = front) and jumps to whichever card is at that depth.
- * Every card looks the same, so the jump is invisible — provided it happens
- * between frames, which is what the EPS pairs around each crossing are for.
- *
- * Units are the icon's own 256-unit canvas (mobile/assets/brand/icon.svg).
+ * Times are seconds. Distances are points from the middle of the screen, except where
+ * they are multiplied by `U` in Opening.tsx (the icon's own 256-unit canvas).
  */
-/** Was 1000: the cards went past too fast to see (owner, 2026-12-26). */
-export const DURATION = 1800;
+export const SECONDS = 2.2;
 /** Everything has landed by here; the rest is the fade into the app. */
-export const FADE_FROM = 0.84;
+export const FADE_FROM = 2;
 
-const FLICK_END = 0.58;
-const FLICKS = 2;
-const EPS = 1e-4;
+type Ease = (k: number) => number;
+const out: Ease = k => 1 - (1 - k) ** 3;
+const both: Ease = k => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
+const back: Ease = k => 1 + 2.3 * (k - 1) ** 3 + 1.3 * (k - 1) ** 2;
+/** There and back again: rises to `by` and returns to where it started. */
+const bump = (by: number): Ease => k => by * Math.sin(Math.PI * k);
 
-const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const inOut = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
-const out = (x: number) => 1 - (1 - x) ** 3;
-const phase = (t: number, a: number, b: number, ease = inOut) => ease(clamp((t - a) / (b - a)));
+export type Track = { inputRange: number[]; outputRange: number[]; extrapolate: 'clamp' };
+const K = Array.from({ length: 11 }, (_, i) => i / 10);
+/** One value over time: [from this second, to this one, start value, end value]. Holds in between. */
+const track = (...moves: [number, number, number, number, Ease?][]): Track => ({
+  inputRange: moves.flatMap(([a, b, , , ease]) => (ease ? K : [0, 1]).map(k => a + (b - a) * k)),
+  outputRange: moves.flatMap(([, , x, y, ease]) => (ease ? K.map(k => x + (y - x) * ease(k)) : [x, y])),
+  extrapolate: 'clamp',
+});
 
-/** Card size by distance from the front: bookmark, near card, far card, gone. */
-const OFF = [0, 40, 76, 58];
-const W = [124, 100, 80, 60];
-const H = [198, 148, 98, 70];
-const at = (track: number[], a: number) => {
-  const i = Math.min(2, Math.floor(a));
-  return lerp(track[i], track[i + 1], a - i);
+/** The other saves: [resting place in icon units, resting size, which drawing]. Far pair first, so the near pair covers it. */
+export const SIDE = ([[-76, 0.49, 1], [76, 0.49, 2], [-40, 0.73, 3], [40, 0.73, 4]] as const).map(([x, size, art], i) => ({
+  x, art,
+  /** 0 = past the edge of the screen, 1 = home. The screen's width is only known when drawing. */
+  travel: track([0.04 + i * 0.08, 0.46 + i * 0.08, 0, 1, out]),
+  size: track([0.04 + i * 0.08, 0.46 + i * 0.08, 0.95, size, out]),
+}));
+/** They keep their colours until the search finds one, then they are the icon's plain cards. */
+export const SIDE_SHOWN = track([1.04, 1.34, 1, 0]);
+
+/** The pasta reel: drops in behind the bookmark, comes up when it is asked for, goes back. */
+export const FOUND = {
+  y: track([0.3, 0.66, -230, 0, both], [1, 1.28, 0, -106, back], [1.5, 1.72, -106, 0, both]),
+  size: track([1, 1.28, 0.86, 0.94, back], [1.5, 1.72, 0.94, 0.8, both]),
+  /** Off while it waits: its corners would show through the bookmark's notch. */
+  shown: track([0.3, 0.36, 0, 1], [0.66, 0.67, 1, 0], [1, 1.01, 0, 1], [1.72, 1.73, 1, 0]),
+  outline: track([1.2, 1.32, 0, 1], [1.5, 1.72, 1, 0]),
+};
+export const BOOKMARK = track([0.6, 0.76, 1, 2, bump(0.05)]);
+
+export const QUERY = 'that pasta reel';
+/** Where each letter ends, in points: Inter Medium at 19. Change the words or the size and measure again. */
+export const ENDS = [0, 6.5, 17.9, 28.7, 35.2, 40.2, 52, 63, 73.2, 79.7, 90.5, 95.6, 103, 113.7, 124.9, 129.7];
+/**
+ * ⚠️ NOTHING IS TYPED. Text cannot change on the native driver, so the whole phrase is there
+ * from the start under a blank strip, and the strip (the cursor is its left edge) jumps along
+ * one letter at a time.
+ */
+export const TYPED = track(...ENDS.slice(1).map((end, i): [number, number, number, number] => {
+  const at = 0.46 + (0.46 * (i + 0.5)) / QUERY.length;
+  return [at, at + 0.008, i ? ENDS[i] : -2, end]; // -2: the first letter leans left of its own box
+}));
+export const CURSOR = track([1, 1.01, 1, 0]);
+export const BOX = {
+  shown: track([0.22, 0.42, 0, 1, out], [1.46, 1.6, 1, 0]),
+  y: track([0.22, 0.42, 14, 0, out]),
+  size: track([1.46, 1.6, 1, 0.94]),
 };
 
-/** How far through the deck we are at time `t` (0..1): 0 → FLICKS. */
-const progress = (t: number) => FLICKS * phase(t, 0, FLICK_END);
-
-/** Signed distance from the front of the card at depth `slot`. */
-function distance(slot: number, u: number) {
-  const cards = [];
-  for (let i = -3; i <= FLICKS + 3; i++) cards.push(i - u);
-  return cards.sort((a, b) => Math.abs(a) - Math.abs(b))[slot];
-}
-
-/** Sample times: an even 60, plus a pair hugging every moment two cards swap depth. */
-export const TIMES: number[] = (() => {
-  const times = Array.from({ length: 61 }, (_, i) => i / 60);
-  for (let target = 0.5; target < FLICKS; target += 0.5) {
-    let lo = 0;
-    let hi = FLICK_END;
-    for (let i = 0; i < 40; i++) {
-      const mid = (lo + hi) / 2;
-      if (progress(mid) < target) lo = mid; else hi = mid;
-    }
-    times.push(lo - EPS, lo + EPS);
-  }
-  return times.sort((a, b) => a - b);
-})();
-
-export type Layer = { opacity: number[]; scaleX: number[]; scaleY: number[] };
-export type Slot = { x: number[]; play: number[]; card: Layer; near: Layer; far: Layer };
-
-function slot(depth: number): Slot {
-  const s = TIMES.map(t => {
-    // Nudged off the exact ends, where two cards are equally far and "which
-    // one is nearer" is a coin toss that would show up as a card teleporting.
-    return distance(depth, clamp(progress(t), 1e-6, FLICKS - 1e-6));
-  });
-  const a = s.map(v => Math.min(3, Math.abs(v)));
-  const layer = (kind: 0 | 1 | 2, opacity: (d: number) => number): Layer => ({
-    opacity: a.map(opacity),
-    scaleX: a.map(d => at(W, d) / W[kind]),
-    scaleY: a.map(d => at(H, d) / H[kind]),
-  });
-  return {
-    // The bump throws a card wide as it crosses, so two never overlap mid-swap.
-    x: s.map((v, i) => Math.sign(v) * (at(OFF, a[i])
-      + (a[i] < 1 ? 40 * Math.sin(Math.PI * a[i]) : a[i] < 2 ? 26 * Math.sin(Math.PI * (a[i] - 1)) : 0))),
-    play: a.map(d => clamp(1 - d / 0.85)),
-    card: layer(0, d => clamp((1 - d) / 0.7)),
-    near: layer(1, d => (d < 0.3 ? d / 0.3 : clamp(2 - d))),
-    far: layer(2, d => (d <= 1 ? 0 : clamp(3 - d))),
-  };
-}
-
-export const SLOTS: Slot[] = [0, 1, 2, 3, 4, 5].map(slot);
-
-/** Is this layer ever visible? Most are not, and each costs a native view. */
-export const shown = (l: Layer) => l.opacity.some(o => o > 0.01);
-
-/** The orange play button: on at rest, off for the shuffle, then it lands. */
-export const LIT = TIMES.map(t => (t < 0.3 ? 1 - phase(t, 0, 0.1) : phase(t, 0.54, 0.62, out)));
-export const POP = TIMES.map(t => (t < 0.62 ? lerp(1, 1.24, phase(t, 0.54, 0.62, out)) : lerp(1.24, 1, phase(t, 0.62, 0.78))));
-export const RING = {
-  scale: TIMES.map(t => lerp(0.31, 1, phase(t, 0.56, 0.84, out))),
-  opacity: TIMES.map(t => (t < 0.56 ? 0 : 0.6 * (1 - phase(t, 0.56, 0.84, out)))),
-};
-export const NAME = TIMES.map(t => phase(t, 0.46, 0.66, out));
-export const FADE = TIMES.map(t => 1 - phase(t, FADE_FROM, 1));
+/** The orange play button: lit on the still icon, out while searching, lit again as the answer. */
+export const LIT = track([0, 0.16, 1, 0], [1.64, 1.9, 0, 1]);
+export const POP = track([1.64, 1.9, 1, 2, bump(0.18)]);
+export const RING = { size: track([1.64, 2, 0.32, 1, out]), shown: track([1.64, 1.65, 0, 1], [1.65, 2, 1, 0]) };
+export const NAME = { shown: track([1.58, 1.8, 0, 1]), y: track([1.58, 1.8, 12, 0, out]) };
+export const FADE = track([FADE_FROM, SECONDS, 1, 0, both]);

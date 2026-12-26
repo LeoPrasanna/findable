@@ -1,15 +1,20 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Appearance, Easing, Platform, StyleSheet, View } from 'react-native';
-import * as SplashScreen from 'expo-splash-screen';
-import Svg, { Path } from 'react-native-svg';
-import { typeface } from '../constants/theme';
 import {
-  DURATION, FADE, FADE_FROM, LIT, NAME, POP, RING, SLOTS, TIMES, shown, type Layer,
+  AccessibilityInfo, Animated, Appearance, Dimensions, Easing, Platform, StyleSheet, Text, View, type TextStyle, type ViewStyle,
+} from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import Svg, { G, Path } from 'react-native-svg';
+import { typeface } from '../constants/theme';
+import { Icon } from './Icon';
+import {
+  BOOKMARK, BOX, CURSOR, FADE, FADE_FROM, FOUND, LIT, NAME, POP, QUERY, RING, SECONDS, SIDE, SIDE_SHOWN, TYPED, type Track,
 } from './openingDeck';
 
 /**
- * The opening: the app icon's cards flick past, one lands and lights up, and the
- * app is there. Under two seconds, once per cold start (owner, 2026-12-26).
+ * The opening: your reels slide in as the app icon's cards, someone searches for
+ * one, it comes up, and the app is there. About two seconds, once per cold start
+ * (owner, 2026-12-26). When things happen lives in openingDeck.ts.
  *
  * constants/theme.ts rejects "decorative entry animation", and this is the one
  * agreed exception. What keeps it honest: it is an OVERLAY, so the session check
@@ -31,8 +36,8 @@ const U = (SPLASH_WIDTH / 256) * 0.55;
 /** The phone's own scheme, not the in-app preference: that is what the native
  *  splash follows, and the preference has not been read from disk yet. */
 const PALETTE = {
-  light: { bg: '#FFFFFF', card: '#1C1C20', near: '#A89F95', far: '#D9D3CB', name: '#1C1C20' },
-  dark: { bg: '#000000', card: '#F5EDE1', near: '#A09990', far: '#5B5761', name: '#F7F4EF' },
+  light: { bg: '#FFFFFF', card: '#1C1C20', near: '#A89F95', far: '#D9D3CB', ink: '#1C1C20', sheet: '#FFFFFF', edge: '#DDD8D1' },
+  dark: { bg: '#000000', card: '#F5EDE1', near: '#A09990', far: '#5B5761', ink: '#F7F4EF', sheet: '#1C1C20', edge: '#3A3A41' },
 };
 const PLAY = '#D9683A';
 
@@ -40,23 +45,54 @@ const PLAY = '#D9683A';
 // ghosts. Android fades for 400ms unless told otherwise.
 if (Platform.OS !== 'web') SplashScreen.setOptions({ duration: 1, fade: false });
 
-/** A box in icon units, placed by its centre's offset from the middle. */
-const box = (w: number, h: number, dx = 0, dy = 0) => ({
-  position: 'absolute' as const,
-  width: w * U,
-  height: h * U,
-  left: (dx - w / 2) * U,
-  top: (dy - h / 2) * U,
+/** A box in points, placed by its centre's distance from the middle of the screen.
+ *  Not a zero-sized wrapper: see EmptySlate.tsx for the iPhone bug those cause. */
+const box = (w: number, h: number, dx = 0, dy = 0, r = 0): ViewStyle => ({
+  position: 'absolute', left: '50%', top: '50%', width: w, height: h, marginLeft: dx - w / 2, marginTop: dy - h / 2, borderRadius: r,
 });
+
+/** Somebody's reels, 70 by 110: [path, line width], where no width means filled in. */
+const PAPER = '#F7EFE4';
+const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const ART: { color: string; paths: [string, number?][] }[] = [
+  { color: '#0F6B58', paths: [['M-20 2H20A20 19 0 0 1 -20 2Z'], ['M-9 -8c-4 -5 4 -7 0 -13M1 -8c-4 -5 4 -7 0 -13M11 -8c-4 -5 4 -7 0 -13', 3]] },
+  { color: '#D6336C', paths: [['M-12 0H12M-22 -5V5M22 -5V5', 5], ['M-14 -10V10M14 -10V10', 7]] },
+  { color: '#3B6FB6', paths: [['M-24 14L-6 -12L4 2L10 -6L24 14Z'], [dot(14, -15, 5)]] },
+  { color: '#E0A13A', paths: [[dot(0, 0, 9)], ['M0 -18V-14M0 14V18M-18 0H-14M14 0H18M-13 -13L-10 -10M10 10L13 13M13 -13L10 -10M-10 10L-13 13', 3.5]] },
+  { color: '#7A5BC0', paths: [['M-8 12V-14L14 -18V8', 4], [dot(-13, 12, 6) + dot(9, 8, 6)]] },
+];
+const Reel = ({ art }: { art: number }) => (
+  <Svg width="100%" height="100%" viewBox="-35 -55 70 110" style={[styles.reel, { backgroundColor: ART[art].color }]}>
+    <G transform="translate(0 -8)">
+      {ART[art].paths.map(([d, line]) => (
+        <Path key={d} d={d} fill={line ? 'none' : PAPER} stroke={line ? PAPER : 'none'} strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </G>
+    <Path d="M-26 36L-17 41.5L-26 47Z" fill={PAPER} />
+    <Path d="M-8.5 41.5H22.5" stroke={PAPER} strokeWidth={5} strokeLinecap="round" opacity={0.6} />
+  </Svg>
+);
+
+/**
+ * Text that is drawn again once Inter arrives. It loads after the first draw, and text already on
+ * a phone's screen keeps the phone's own font, whose letters are not where the cursor thinks.
+ * ⚠️ Its own component, so that ONLY the text is redrawn. Redrawing the opening while it plays
+ * reconnects every animation, which can show each hidden piece for a frame.
+ */
+function Words({ style, children }: { style: TextStyle[]; children: string }) {
+  const [ready] = useFonts({ Inter_500Medium, Inter_600SemiBold });
+  return <Text key={String(ready)} allowFontScaling={false} numberOfLines={1} style={style}>{children}</Text>;
+}
 
 export const Opening = memo(function Opening() {
   const [done, setDone] = useState(Platform.OS === 'web');
   const [c] = useState(() => PALETTE[Appearance.getColorScheme() === 'dark' ? 'dark' : 'light']);
-  const t = useRef(new Animated.Value(0)).current;
+  const [edge] = useState(() => Dimensions.get('window').width / 2 + 45);
+  const t = useRef(new Animated.Value(0)).current; // seconds
   const started = useRef(false);
 
   useEffect(() => {
-    const id = setTimeout(() => setDone(true), DURATION + 1500);
+    const id = setTimeout(() => setDone(true), SECONDS * 1000 + 1500);
     return () => clearTimeout(id);
   }, []);
 
@@ -67,11 +103,11 @@ export const Opening = memo(function Opening() {
     started.current = true;
     SplashScreen.hide();
     AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then(still => {
-      // Reduce Motion: the icon holds still and fades. No shuffle.
+      // Reduce Motion: the icon holds still and fades. No reels, no search.
       if (still) t.setValue(FADE_FROM);
       Animated.timing(t, {
-        toValue: 1,
-        duration: still ? 160 : DURATION,
+        toValue: SECONDS,
+        duration: still ? 160 : SECONDS * 1000,
         delay: 60, // one beat for the native splash to actually come down
         easing: Easing.linear,
         useNativeDriver: true,
@@ -79,84 +115,90 @@ export const Opening = memo(function Opening() {
     });
   };
 
-  const track = (outputRange: number[]) => t.interpolate({ inputRange: TIMES, outputRange });
-  const moving = (l: Layer) => ({
-    opacity: track(l.opacity),
-    transform: [{ scaleX: track(l.scaleX) }, { scaleY: track(l.scaleY) }],
-  });
+  const on = (track: Track) => t.interpolate(track);
+  const card = (x: number, w: number, h: number, r: number, color: string) => (
+    <View style={[box(w * U, h * U, x * U, 0, r * U), { backgroundColor: color }]} />
+  );
   const play = (fill: string) => (
     <Svg width="100%" height="100%" viewBox="75 69 90 90">
       <Path fill={fill} d="M100 93.09A8 8 0 0 1 112.01 86.17L148.07 107.08A8 8 0 0 1 148.07 120.92L112.01 141.83A8 8 0 0 1 100 134.91Z" />
     </Svg>
   );
 
+  // needsOffscreenAlphaCompositing: without it Android fades every layer on its own, and
+  // whatever is hidden behind the bookmark, or under the search box's strip, shows through.
   return (
     <Animated.View
       onLayout={start}
+      needsOffscreenAlphaCompositing
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: c.bg, opacity: track(FADE) }]}
+      style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: c.bg, opacity: on(FADE) }]}
     >
-      <View style={styles.middle}>
-        {/* Deepest first: slot 0 is the front card. */}
-        {[5, 4, 3, 2, 1, 0].map(depth => {
-          const s = SLOTS[depth];
-          return (
-            <Animated.View key={depth} style={[styles.middle, { transform: [{ translateX: track(s.x.map(x => x * U)) }] }]}>
-              {shown(s.far) && (
-                <Animated.View style={[box(80, 98), { borderRadius: 20 * U, backgroundColor: c.far }, moving(s.far)]} />
-              )}
-              {shown(s.near) && (
-                <Animated.View style={[box(100, 148), { borderRadius: 24 * U, backgroundColor: c.near }, moving(s.near)]} />
-              )}
-              {shown(s.card) && (
-                <Animated.View style={[box(124, 198), moving(s.card)]}>
-                  <Svg width="100%" height="100%" viewBox="66 30 124 198">
-                    {/* The notch shows the background, not the card behind it. */}
-                    <Path fill={c.bg} d="M72 228L128 191L184 228Z" />
-                    <Path fill={c.card} d="M66 62A32 32 0 0 1 98 30L158 30A32 32 0 0 1 190 62L190 205.43A13 13 0 0 1 170.48 216.68L134.52 195.82A13 13 0 0 0 121.48 195.82L85.52 216.68A13 13 0 0 1 66 205.43Z" />
-                  </Svg>
-                </Animated.View>
-              )}
-              {depth < 2 && (
-                <Animated.View style={[box(90, 90, -8, -15), { transform: [{ scale: track(s.play) }] }]}>
-                  {play(c.near)}
-                </Animated.View>
-              )}
-              {depth === 0 && (
-                <Animated.View style={[box(90, 90, -8, -15), { opacity: track(LIT), transform: [{ scale: track(s.play.map((p, i) => p * POP[i])) }] }]}>
-                  {play(PLAY)}
-                </Animated.View>
-              )}
-            </Animated.View>
-          );
-        })}
+      {card(-76, 80, 98, 20, c.far)}
+      {card(76, 80, 98, 20, c.far)}
+      {card(-40, 100, 148, 24, c.near)}
+      {card(40, 100, 148, 24, c.near)}
+
+      {SIDE.map(({ x, art, travel, size }) => (
         <Animated.View
-          style={[box(192, 192, -4, -15), styles.ring, { opacity: track(RING.opacity), transform: [{ scale: track(RING.scale) }] }]}
-        />
-        <Animated.Text
-          allowFontScaling={false}
-          style={[styles.name, { color: c.name, opacity: track(NAME), transform: [{ translateY: track(NAME.map(n => 10 * (1 - n))) }] }]}
+          key={art}
+          style={[box(70, 110), {
+            opacity: on(SIDE_SHOWN),
+            transform: [
+              { translateX: on({ ...travel, outputRange: travel.outputRange.map(k => Math.sign(x) * edge * (1 - k) + x * U * 1.1 * k) }) },
+              { scale: on(size) },
+            ],
+          }]}
         >
-          Findable
-        </Animated.Text>
-      </View>
+          <Reel art={art} />
+        </Animated.View>
+      ))}
+      <Animated.View style={[box(70, 110), { opacity: on(FOUND.shown), transform: [{ translateY: on(FOUND.y) }, { scale: on(FOUND.size) }] }]}>
+        <Reel art={0} />
+        <Animated.View style={[styles.outline, { opacity: on(FOUND.outline) }]} />
+      </Animated.View>
+
+      <Animated.View style={[box(124 * U, 198 * U), { transform: [{ scale: on(BOOKMARK) }] }]}>
+        <Svg width="100%" height="100%" viewBox="66 30 124 198">
+          {/* The notch shows the background, not the card behind it. */}
+          <Path fill={c.bg} d="M72 228L128 191L184 228Z" />
+          <Path fill={c.card} d="M66 62A32 32 0 0 1 98 30L158 30A32 32 0 0 1 190 62L190 205.43A13 13 0 0 1 170.48 216.68L134.52 195.82A13 13 0 0 0 121.48 195.82L85.52 216.68A13 13 0 0 1 66 205.43Z" />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[box(90 * U, 90 * U, -8 * U, -15 * U), { transform: [{ scale: on(POP) }] }]}>
+        {play(c.near)}
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: on(LIT) }]}>{play(PLAY)}</Animated.View>
+      </Animated.View>
+      <Animated.View style={[box(148, 148, -4, -8, 74), styles.ring, { opacity: on(RING.shown), transform: [{ scale: on(RING.size) }] }]} />
+
+      <Animated.View
+        needsOffscreenAlphaCompositing
+        style={[box(236, 48, 0, 112, 24), styles.search, {
+          backgroundColor: c.sheet, borderColor: c.edge,
+          opacity: on(BOX.shown), transform: [{ translateY: on(BOX.y) }, { scale: on(BOX.size) }],
+        }]}
+      >
+        <View style={styles.glass}><Icon name="search" size={21} strokeWidth={2.9} color={c.ink} /></View>
+        <Words style={[styles.query, { color: c.ink }]}>{QUERY}</Words>
+        <Animated.View style={[styles.strip, { backgroundColor: c.sheet, opacity: on(CURSOR), transform: [{ translateX: on(TYPED) }] }]} />
+      </Animated.View>
+
+      <Animated.View style={[box(240, 40, 0, 100), { opacity: on(NAME.shown), transform: [{ translateY: on(NAME.y) }] }]}>
+        <Words style={[styles.name, { color: c.ink }]}>Findable</Words>
+      </Animated.View>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  cover: { alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
-  middle: { width: 0, height: 0 },
-  ring: { borderRadius: 96 * U, borderWidth: 2, borderColor: PLAY },
-  name: {
-    position: 'absolute',
-    top: 84,
-    left: -120,
-    width: 240,
-    textAlign: 'center',
-    fontFamily: typeface.wordmark,
-    fontSize: 26,
-    letterSpacing: -0.65,
-  },
+  cover: { zIndex: 1000 },
+  reel: { borderRadius: 13 },
+  outline: { position: 'absolute', left: -7.5, right: -7.5, top: -7.5, bottom: -7.5, borderRadius: 20, borderWidth: 5, borderColor: PLAY },
+  ring: { borderWidth: 2.5, borderColor: PLAY },
+  search: { borderWidth: 1.5, overflow: 'hidden' },
+  glass: { position: 'absolute', left: 15, top: 12 },
+  query: { position: 'absolute', left: 48.5, top: 10.5, lineHeight: 24, fontFamily: typeface.bodyBold, fontSize: 19 },
+  strip: { position: 'absolute', left: 50, top: 11.5, width: 140, height: 22, borderLeftWidth: 2, borderLeftColor: PLAY },
+  name: { textAlign: 'center', lineHeight: 40, fontFamily: typeface.wordmark, fontSize: 30, letterSpacing: -0.8 },
 });
