@@ -95,6 +95,21 @@ export interface ImportResult {
   already_saved: number;
   unsupported: number;
   no_room: number;
+  deleted_before: number;
+}
+
+/** What an import would do, before anything is added. */
+export interface ImportCheck {
+  /** Positions in the list we sent that are new to this library. */
+  fresh: number[];
+  already_saved: number;
+  unsupported: number;
+  deleted_before: number;
+  /** Spaces left; null when the plan has no cap. */
+  room: number | null;
+  limit: number | null;
+  /** Spaces the suggested amount leaves for new saves. */
+  keep_free: number;
 }
 
 export interface ReelListResponse {
@@ -414,6 +429,13 @@ export const api = {
     request<Reel>('/api/reels/save', {
       method: 'POST',
       body: JSON.stringify({ url }),
+    }),
+
+  /** Which of these links are new, and how much room there is. Changes nothing. */
+  checkImport: (urls: string[]) =>
+    request<ImportCheck>('/api/reels/import/check', {
+      method: 'POST',
+      body: JSON.stringify({ urls }),
     }),
 
   /** Bulk-create cards from a data export. At most 100 per call, no AI spent, and

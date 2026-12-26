@@ -176,6 +176,19 @@ class TodoDB(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class DeletedSaveDB(Base):
+    """A post this user deleted, so that importing an export again leaves it out.
+
+    Without this, "newest first" brings back exactly what was just deleted: those are
+    the newest posts the library is missing. Only a hash is kept, so a deleted link is
+    not still sitting here in readable form. Goes with the account.
+    """
+    __tablename__ = "deleted_saves"
+
+    user_id = Column(String, primary_key=True)
+    post_hash = Column(String, primary_key=True)       # SHA-256 of extractor.post_key()
+
+
 class ProfileDB(Base):
     """Server-side per-user state the JWT can't carry (and the client can't
     forge): the trial clock. Created lazily on the user's first authenticated

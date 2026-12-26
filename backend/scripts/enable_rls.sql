@@ -63,6 +63,10 @@ ALTER TABLE ai_action_log         FORCE  ROW LEVEL SECURITY;
 ALTER TABLE todos                 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE todos                 FORCE  ROW LEVEL SECURITY;
 
+-- deleted_saves holds hashes of posts a user deleted, keyed by user_id.
+ALTER TABLE deleted_saves         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE deleted_saves         FORCE  ROW LEVEL SECURITY;
+
 
 -- ── Verify ───────────────────────────────────────────────────────────────────
 -- Every row must show rowsecurity = true AND relforcerowsecurity = true.

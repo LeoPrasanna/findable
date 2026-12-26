@@ -196,6 +196,32 @@ def normalize_url(url: str) -> str:
     ))
 
 
+_POST_ID = {
+    "instagram": re.compile(r'/(?:p|reels?|tv)/(?!audio/)([\w-]+)'),
+    "youtube":   re.compile(r'(?:/shorts/|/live/|/embed/|youtu\.be/|[?&]v=)([\w-]{6,})'),
+    "tiktok":    re.compile(r'/(?:video|photo)/(\d+)'),
+    "threads":   re.compile(r'/(?:post|t)/([\w-]+)'),
+    "linkedin":  re.compile(r'(?:activity|share|ugcPost)(?:[-:]|%3A)(\d{10,})', re.I),
+    "facebook":  re.compile(r'(?:/reel/|/videos/(?:[^/?]+/)?|[?&]v=)(\d+)'),
+}
+
+
+def post_key(url: str) -> str:
+    """Which POST a link points at, however the link was made.
+
+    ⚠️ COMPARING URLS IS NOT ENOUGH. Instagram's share sheet adds a tracking parameter
+    with a random NAME (`?stkn=`, `?srtk=`, `?obrf=`...), which no strip-list can keep up
+    with, and YouTube shares have no `www`. A platform's own export has neither, so by
+    URL nearly every existing save looked new to an import (found 2026-12-26).
+
+    ponytail: short links (lnkd.in, vm.tiktok.com, facebook.com/share) hide the id and
+    fall back to the URL. Following them would mean a fetch per save.
+    """
+    platform = detect_platform(url)
+    m = _POST_ID[platform].search(url) if platform in _POST_ID else None
+    return f"{platform}:{m.group(1)}" if m else normalize_url(url)
+
+
 # Hosts that identify a platform. The tuple order is the match order.
 #
 # ⚠️ `lnkd.in` IS THE ONLY URL THE LINKEDIN APP EVER GIVES YOU. Sharing a post

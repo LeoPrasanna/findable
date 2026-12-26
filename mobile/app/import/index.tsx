@@ -14,6 +14,7 @@ export default function ImportScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [reached, setReached] = useState<Record<string, number>>({});
+  const [open, setOpen] = useState(false);
 
   useFocusEffect(useCallback(() => {
     Promise.all(GUIDES.map(async g => [g.platform, Number(await AsyncStorage.getItem(guideStepKey(g.platform))) || 0]))
@@ -27,30 +28,35 @@ export default function ImportScreen() {
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + spacing.xl }]}
       showsVerticalScrollIndicator={false}
     >
-      <Title>Bring in what you’ve already saved.</Title>
-      <Body style={styles.sub}>
-        Each app lets you download a copy of your saves. Pick one for the steps, then
-        give Findable the file.
-      </Body>
+      {/* Once a file is open its result takes the screen. Below the list, it hides under the tab bar. */}
+      {!open && (
+        <>
+          <Title>Bring in what you’ve already saved.</Title>
+          <Body style={styles.sub}>
+            Each app lets you download a copy of your saves. Pick one for the steps, then
+            give Findable the file.
+          </Body>
 
-      <View style={styles.list}>
-        <Rule />
-        {GUIDES.map(g => (
-          <Row key={g.platform} onPress={() => router.push(`/import/${g.platform}`)}>
-            <View style={styles.rowText}>
-              <Body tone="primary">{g.name}</Body>
-              <Body style={styles.brings}>{g.brings}</Body>
-              {reached[g.platform] ? (
-                <Label tone="ink">{`Continue from step ${reached[g.platform] + 1}`}</Label>
-              ) : g.onComputer ? <Label>Needs a computer</Label> : null}
-            </View>
-            <Icon name="chevron-right" size={15} color={colors.textTertiary} />
-          </Row>
-        ))}
-      </View>
+          <View style={styles.list}>
+            <Rule />
+            {GUIDES.map(g => (
+              <Row key={g.platform} onPress={() => router.push(`/import/${g.platform}`)}>
+                <View style={styles.rowText}>
+                  <Body tone="primary">{g.name}</Body>
+                  <Body style={styles.brings}>{g.brings}</Body>
+                  {reached[g.platform] ? (
+                    <Label tone="ink">{`Continue from step ${reached[g.platform] + 1}`}</Label>
+                  ) : g.onComputer ? <Label>Needs a computer</Label> : null}
+                </View>
+                <Icon name="chevron-right" size={15} color={colors.textTertiary} />
+              </Row>
+            ))}
+          </View>
 
-      <Label wide style={styles.section}>Already have the file?</Label>
-      <ImportFile />
+          <Label wide style={styles.section}>Already have the file?</Label>
+        </>
+      )}
+      <ImportFile onOpen={setOpen} />
     </ScrollView>
   );
 }
