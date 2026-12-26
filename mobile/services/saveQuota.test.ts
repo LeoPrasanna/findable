@@ -123,10 +123,10 @@ for (const used of [48, 50]) assert.doesNotMatch(quotaAlert(saveQuota(used, 50))
 assert.match(quotaAlert(saveQuota(50, 50), ' Pro holds 500.'), /still opens\. Pro holds 500\.$/);
 
 // ── the tour's opening line quotes the server, or quotes nothing ─────────────
-const TRIAL = { tier: 'trial', limit: 10, saves: { limit: 100 }, after_trial: { save_limit: 50, ai_limit: 3 }, pro: { save_limit: 500 } };
-assert.match(trialIntro(TRIAL), /100 saves and 10 AI actions.*newest 50 saves.*3 AI actions.*Pro holds 500/);
-for (const missing of [null, {}, { ...TRIAL, pro: undefined }, { ...TRIAL, tier: 'pro' }, { ...TRIAL, saves: { limit: null } }]) {
-  assert.doesNotMatch(trialIntro(missing).replace('10-day', ''), /\d|undefined|null/, 'no server numbers, no claims');
+const TRIAL = { tier: 'trial', limit: 10, saves: { limit: 100 } };
+assert.match(trialIntro(TRIAL), /10 days: 100 saves and 10 AI actions a day, no card/);
+for (const missing of [null, {}, { ...TRIAL, tier: 'pro' }, { ...TRIAL, limit: undefined }, { ...TRIAL, saves: { limit: null } }]) {
+  assert.doesNotMatch(trialIntro(missing).replace('10 days', ''), /\d|undefined|null/, 'no server numbers, no claims');
 }
 
 console.log('saveQuota: ok');

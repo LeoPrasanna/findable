@@ -69,6 +69,13 @@ search box, that one comes up, and "Findable" is the answer. 2 seconds, then a 0
 - [ ] 👤 **Watch the four pictures under the paste box on both phones** (`components/SaveTour.tsx`,
   replaced eight paragraphs of notes). Swipe between them, and leave and come back: each should
   play once, stay put, and never delay the paste box. Speed was measured in a browser only.
+- [ ] 🔴👤 **Do not merge or publish the new welcome tour until its import page is true.** Page 7
+  shows and names six apps, and only Instagram's file has been tried for real (see "Try it with
+  real exports" below). A new user waits days for a file because that page told them to. Try each
+  one, and take any that fails out of `IMPORTS` in `components/WelcomePictures.tsx`: the logo and
+  the name both go. Changing that list is an OTA.
+- [ ] 👤 **Watch the eight tour pages on both phones.** Only a brand-new account sees them. Each
+  should play once, slowly, and hold; Next should work at any moment. Seen in a browser only.
 - [ ] **If the opening needs tuning, that is an OTA.** Timing and motion live in
   `components/openingDeck.ts`. Only the still splash and the icon itself need a build.
 - Sound in the opening was considered and turned down (2026-12-26): it would play on every
@@ -911,8 +918,9 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
   - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes
     and tested only on made-up files. **Instagram: first real one read correctly on 2026-12-26**
     (7 saves, with captions, authors and original dates). YouTube and LinkedIn next. Keep the
-    exports OUTSIDE the repo: they hold personal data. **The tour, Pro page, help page, home tip
-    and Pro card name only Instagram on purpose**; add each app there once its file has worked.
+    exports OUTSIDE the repo: they hold personal data. **The Pro page, help page, home tip
+    and Pro card name only Instagram on purpose**; add each app there once its file has worked. The
+    new tour names all six (owner, 2026-12-26), so it waits for this.
   - [ ] 👤 **Check the button labels on real screens.** Instagram's opening steps came from the
     owner's phone and LinkedIn's from its help page (except "Download larger data archive").
     TikTok, Facebook and Threads are the least certain. Text is in `mobile/services/importGuides.ts`.

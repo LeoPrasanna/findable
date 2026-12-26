@@ -29,6 +29,8 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
   each with one line of words (`mobile/components/SaveTour.tsx`)
 - 🔎 **The app opens on its own point** — your reels become the icon, a search is typed, and the
   right one comes up, in two seconds (`mobile/components/Opening.tsx`)
+- 👋 **The welcome tour shows instead of tells** — eight pages, each one slow moving picture and a
+  line or two of words (`mobile/components/WelcomePictures.tsx`)
 - 📲 **Share directly from the source app** — SaveHere appears in the Android/iOS
   share sheet, so a reel goes from Instagram into your library without a copy-paste.
   (Needs a native build; `expo-share-intent`, wired in `mobile/app/_layout.tsx`.)
