@@ -25,6 +25,8 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
 ### Capture & summarize
 
 - One-tap save from Instagram, YouTube, TikTok, LinkedIn, Facebook
+- 🎞️ **The + screen shows what a save can do** — four small moving pictures, one at a time,
+  each with one line of words (`mobile/components/SaveTour.tsx`)
 - 📲 **Share directly from the source app** — SaveHere appears in the Android/iOS
   share sheet, so a reel goes from Instagram into your library without a copy-paste.
   (Needs a native build; `expo-share-intent`, wired in `mobile/app/_layout.tsx`.)

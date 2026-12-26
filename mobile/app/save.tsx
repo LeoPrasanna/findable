@@ -10,6 +10,7 @@ import { getCachedUsage, refreshUsage } from '../services/usageCache';
 import { resetsAtLabel } from '../services/quotaReset';
 import * as haptics from '../services/haptics';
 import { Pressable } from '../components/Pressable';
+import { SaveTour } from '../components/SaveTour';
 import { Label, Body, Title, Rule, Index, GhostButton, FilledButton } from '../components/kit';
 import { colors, spacing, font, tracking, typeface, motion, themed } from '../constants/theme';
 
@@ -23,17 +24,6 @@ const STEPS = [
 // so the arc is quick — the steps still get their moment without faking work.
 const STEP_DELAYS = [0, 350, 800];
 const N = STEPS.length;
-
-const SAVE_NOTES = [
-  'Public Reels, YouTube Shorts, TikToks, Threads & LinkedIn posts work best.',
-  'Your card saves instantly — the title, thumbnail and AI summary fill in on their own right after.',
-  "Private or login-only content (and most Facebook reels) can't be read — paste the post text into Notes and tap Re-summarize instead.",
-  'Cooking and workout saves can become step-by-step recipes and guided plans.',
-  'Everything is auto-categorized and searchable, so you can find any save in seconds.',
-  'Summaries, recipes, workouts and questions share a daily AI limit that resets each day.',
-  'Summaries are AI-made, so a small detail might slip — easy to edit anytime.',
-  "We save the link and an AI summary for your personal reference — the content stays its creator's.",
-];
 
 function parseError(e: any): string {
   // api.ts already extracts FastAPI's `detail`, so e.message is the plain
@@ -269,29 +259,13 @@ export default function SaveScreen() {
           </View>
         )}
 
-        {!loading && (
-          <View style={styles.notes}>
-            <Label wide style={styles.notesTitle}>Good to know</Label>
-            <Rule />
-            {SAVE_NOTES.map((n, i) => (
-              <View key={i}>
-                <View style={styles.noteRow}>
-                  <Index n={i + 1} style={styles.noteIndex} />
-                  <Body style={styles.noteText}>{n}</Body>
-                </View>
-                <Rule />
-              </View>
-            ))}
-          </View>
-        )}
-
+        {/* Gone once there is a link: what is left to do then is to save it. */}
+        {!loading && !url && <SaveTour />}
       </ScrollView>
 
       {/* ⚠️ PINNED, NOT AT THE END OF THE SCROLL.
-          "Good to know" is eight paragraphs long, and with the button after it
-          the primary action of the screen sat below the fold on a phone — you
-          had to scroll past the small print to save anything. The notes scroll;
-          the button does not move. */}
+          The primary action used to sit below eight paragraphs of notes, out of sight.
+          What is above it scrolls on a small phone; the button does not move. */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
         {loading ? (
           <GhostButton
@@ -374,12 +348,6 @@ const styles = themed(() => StyleSheet.create({
   stepMark: { width: 8, height: 8, borderWidth: 1, borderColor: colors.ghostLine },
   stepMarkOn: { borderColor: colors.textPrimary },
   stepCount: { marginTop: spacing.md },
-
-  notes: { marginTop: spacing.xl },
-  notesTitle: { marginBottom: spacing.sm },
-  noteRow: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.md },
-  noteIndex: { width: 22, paddingTop: 3 },
-  noteText: { flex: 1, fontSize: font.sm, lineHeight: 19 },
 
   footer: {
     paddingHorizontal: spacing.lg,
