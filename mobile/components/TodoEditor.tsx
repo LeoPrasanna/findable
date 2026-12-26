@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef, memo } from 'react';
-import { View, Text, StyleSheet, Modal, TextInput, ScrollView, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text, StyleSheet, Modal, TextInput, ScrollView, ActivityIndicator, Keyboard, KeyboardAvoidingView } from 'react-native';
 import { api, Todo, TodoPriority } from '../services/api';
 import { Pressable } from './Pressable';
 import { Icon } from './Icon';
+import { Choices } from './Choices';
 import { DatePicker } from './DatePicker';
 import { daysFromToday, nextWeekend, formatDue } from '../services/todoDates';
 import * as haptics from '../services/haptics';
-import { colors, spacing, font, radius, gradients, shadow, themed } from '../constants/theme';
+import { colors, spacing, font, radius, shadow, typeface, themed } from '../constants/theme';
 
-const PRIORITIES: { key: TodoPriority; label: string; color: string }[] = [
-  { key: 'high', label: 'High', color: colors.danger },
-  { key: 'medium', label: 'Medium', color: colors.warning },
-  { key: 'low', label: 'Low', color: colors.textSecondary },
+export const PRIORITIES: { value: TodoPriority; label: string }[] = [
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
 ];
 
 /** Quick-picks for the dates people actually choose. The calendar below covers
@@ -79,7 +79,8 @@ function TodoEditorImpl({
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TodoPriority>('medium');
   const [due, setDue] = useState<string | null>(null);
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  /** Which control's choices are showing. None to begin with: the sheet opens calm. */
+  const [panel, setPanel] = useState<'due' | 'priority' | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -118,9 +119,7 @@ function TodoEditorImpl({
     setDescription(editing?.description ?? defaultDescription ?? '');
     setPriority(editing?.priority ?? defaultPriority);
     setDue(editing?.due_date ?? null);
-    // Open straight onto the calendar when editing something that already has a
-    // date — that's usually what you came to change.
-    setCalendarOpen(!!editing?.due_date);
+    setPanel(null);
     setError(null);
   }, [visible, editing, defaultTitle, defaultDescription, defaultPriority]);
 
@@ -129,10 +128,12 @@ function TodoEditorImpl({
     onClose();
   };
 
-  const pickPreset = (value: string | null) => {
-    setDue(value);
-    setError(null);
+  const toggle = (which: 'due' | 'priority') => {
+    Keyboard.dismiss();   // the choices open where the keyboard is
+    setPanel(p => (p === which ? null : which));
   };
+
+  const pickDue = (value: string | null) => { setDue(value); setPanel(null); setError(null); };
 
   const canSave = title.trim().length > 0 && !saving && !error;
 
@@ -140,7 +141,7 @@ function TodoEditorImpl({
     if (!canSave) return;
     setError(null);
     const body = {
-      title: title.trim(),
+      title: title.replace(/\s+/g, ' ').trim(),   // a pasted title can hold line breaks
       description: description.trim() || null,
       priority,
       due_date: due,
@@ -236,107 +237,106 @@ function TodoEditorImpl({
         {/* Card swallows its own presses so typing inside never bubbles to the
             close-on-press overlay (react-native-web). */}
         <Pressable style={styles.card} onPress={(e) => e.stopPropagation()} scaleTo={1}>
-          <View style={styles.headRow}>
-            <Text style={styles.heading}>{editing ? 'Edit task' : 'New task'}</Text>
-            <Pressable onPress={onClose} scaleTo={0.9} hitSlop={8}>
-              <Icon name="close" size={18} color={colors.textSecondary} />
-            </Pressable>
-          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.headRow}>
+              <TextInput
+                style={styles.title}
+                value={title}
+                onChangeText={setTitle}
+                placeholder={editing ? 'Task' : 'New task'}
+                placeholderTextColor={colors.textTertiary}
+                accessibilityLabel="Task"
+                maxLength={200}
+                multiline   // a save's title is long, and one line cut it off
+                autoFocus={!editing}
+                /* ⚠️ Enter must NOT save. It used to, so the reflex Enter after a title
+                   closed the sheet before a date or priority could be chosen. It only
+                   puts the keyboard away. Saving is the button, and only the button. */
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
+              />
+              {editing && onDelete && (
+                <Pressable
+                  onPress={() => { onClose(); onDelete(editing); }}
+                  scaleTo={0.9}
+                  hitSlop={12}
+                  style={styles.headBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete task"
+                >
+                  <Icon name="trash" size={18} color={colors.textSecondary} />
+                </Pressable>
+              )}
+              <Pressable style={styles.headBtn} onPress={onClose} scaleTo={0.9} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+                <Icon name="close" size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
 
-          <ScrollView
-            style={styles.body}
-            contentContainerStyle={styles.bodyContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {reelId && !editing && (
-              <View style={styles.linkNote}>
-                <Icon name="link" size={12} color={colors.accentLight} />
-                <Text style={styles.linkNoteText}>Linked to this save — it stays on your list even if you delete the reel.</Text>
-              </View>
-            )}
-
-            <Text style={styles.label}>TITLE</Text>
             <TextInput
-              style={styles.input}
-              value={title}
-              onChangeText={setTitle}
-              placeholder="What do you want to do?"
-              placeholderTextColor={colors.textTertiary}
-              maxLength={200}
-              autoFocus={!editing}
-              /* ⚠️ Enter must NOT save. This was `returnKeyType="done"` +
-                 `onSubmitEditing={submit}`, so typing a title and hitting
-                 Enter — the reflex on any single-line field — created the task
-                 and closed the sheet before you ever reached WHEN or PRIORITY.
-                 The date chips below then "did nothing" because there was no
-                 sheet left. Enter now just DISMISSES the keyboard, which is the
-                 useful thing to do here — it uncovers WHEN, PRIORITY and the
-                 Add button. Saving is the button, and only the button. */
-              returnKeyType="done"
-              submitBehavior="blurAndSubmit"
-            />
-
-            <Text style={styles.label}>NOTES (OPTIONAL)</Text>
-            <TextInput
-              style={[styles.input, styles.inputMulti]}
+              style={styles.notes}
               value={description}
               onChangeText={setDescription}
-              placeholder="Anything worth remembering"
+              placeholder="Notes"
               placeholderTextColor={colors.textTertiary}
+              accessibilityLabel="Notes"
               maxLength={2000}
               multiline
             />
 
-            <Text style={styles.label}>WHEN</Text>
-            <View style={styles.chipRow}>
-              {DATE_PRESETS().map(p => {
-                const on = due === p.value;
-                return (
-                  <Pressable
-                    key={p.label}
-                    style={[styles.chip, on && styles.chipOn]}
-                    onPress={() => pickPreset(p.value)}
-                    scaleTo={0.95}
-                  >
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{p.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Pressable
-              style={styles.calToggle}
-              onPress={() => setCalendarOpen(o => !o)}
-              scaleTo={0.98}
-            >
-              <Icon name="time" size={13} color={colors.textSecondary} />
-              <Text style={styles.calToggleText}>
-                {calendarOpen ? 'Hide calendar' : 'Pick a specific date'}
-              </Text>
-              <Text style={styles.calToggleValue}>{formatDue(due)}</Text>
-            </Pressable>
-            {calendarOpen && (
-              <View style={{ marginTop: spacing.xs }}>
-                <DatePicker value={due} onChange={(iso) => { setDue(iso); setError(null); }} />
+            {reelId && !editing && (
+              <View style={styles.link}>
+                <Icon name="link" size={13} color={colors.textTertiary} />
+                <Text style={styles.linkText}>From this save</Text>
               </View>
             )}
 
-            <Text style={styles.label}>PRIORITY</Text>
-            <View style={styles.chipRow}>
-              {PRIORITIES.map(p => {
-                const on = priority === p.key;
-                return (
-                  <Pressable
-                    key={p.key}
-                    style={[styles.chip, on && { backgroundColor: p.color + '24', borderColor: p.color }]}
-                    onPress={() => setPriority(p.key)}
-                    scaleTo={0.95}
-                  >
-                    <Text style={[styles.chipText, on && { color: p.color }]}>{p.label}</Text>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.tools}>
+              <Pressable
+                style={[styles.tool, panel === 'due' && styles.toolOpen]}
+                onPress={() => toggle('due')}
+                scaleTo={0.96}
+                accessibilityRole="button"
+                accessibilityLabel={`When: ${formatDue(due)}`}
+                accessibilityState={{ expanded: panel === 'due' }}
+              >
+                <Icon name="calendar" size={15} color={due ? colors.accent : colors.textSecondary} />
+                <Text style={styles.toolText} numberOfLines={1}>{formatDue(due)}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.tool, panel === 'priority' && styles.toolOpen]}
+                onPress={() => toggle('priority')}
+                scaleTo={0.96}
+                accessibilityRole="button"
+                accessibilityLabel={`Priority: ${priority}`}
+                accessibilityState={{ expanded: panel === 'priority' }}
+              >
+                <Icon name="flag" size={15} color={priority === 'high' ? colors.danger : colors.textSecondary} />
+                <Text style={styles.toolText} numberOfLines={1}>{PRIORITIES.find(p => p.value === priority)?.label}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.save, !canSave && styles.saveOff]}
+                onPress={submit}
+                scaleTo={0.96}
+                disabled={!canSave}
+                accessibilityRole="button"
+              >
+                {saving
+                  ? <ActivityIndicator color={colors.onAction} size="small" />
+                  : <Text style={[styles.saveText, !canSave && styles.saveTextOff]}>{editing ? 'Save' : 'Add'}</Text>}
+              </Pressable>
             </View>
+
+            {panel === 'due' && (
+              <View style={styles.panel}>
+                <Choices options={DATE_PRESETS()} value={due} onPick={pickDue} />
+                <DatePicker value={due} onChange={pickDue} />
+              </View>
+            )}
+            {panel === 'priority' && (
+              <View style={styles.panel}>
+                <Choices options={PRIORITIES} value={priority} onPick={(p) => { setPriority(p); setPanel(null); }} />
+              </View>
+            )}
 
             {error && (
               <View style={styles.errorRow}>
@@ -345,29 +345,6 @@ function TodoEditorImpl({
               </View>
             )}
           </ScrollView>
-
-          <Pressable style={styles.saveWrap} onPress={submit} scaleTo={0.97} disabled={!canSave}>
-            <LinearGradient
-              colors={gradients.primary}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-              style={[styles.saveBtn, !canSave && styles.saveBtnOff]}
-            >
-              {saving
-                ? <ActivityIndicator color={colors.onAction} size="small" />
-                : <Text style={styles.saveText}>{editing ? 'Save changes' : `Add${due ? ` · ${formatDue(due)}` : ''}`}</Text>}
-            </LinearGradient>
-          </Pressable>
-          {editing && onDelete && (
-            <Pressable
-              style={styles.deleteBtn}
-              onPress={() => { onClose(); onDelete(editing); }}
-              scaleTo={0.97}
-              accessibilityRole="button"
-            >
-              <Icon name="trash" size={14} color={colors.danger} />
-              <Text style={styles.deleteText}>Delete task</Text>
-            </Pressable>
-          )}
         </Pressable>
       </Pressable>
       </KeyboardAvoidingView>
@@ -385,61 +362,40 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.surface, borderRadius: radius.lg,
     borderWidth: 1, borderColor: colors.border, padding: spacing.lg, ...shadow.md,
   },
-  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { color: colors.textPrimary, fontSize: font.lg, fontWeight: '800' },
-
-  body: { marginTop: spacing.sm },
-  bodyContent: { paddingBottom: spacing.sm },
-
-  linkNote: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs,
-    backgroundColor: colors.accent + '14', borderRadius: radius.sm,
-    padding: spacing.sm, marginBottom: spacing.sm,
+  headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  headBtn: { paddingTop: 10 },
+  title: {
+    flex: 1, minWidth: 0, maxHeight: 96, paddingVertical: spacing.sm,
+    color: colors.textPrimary, fontFamily: typeface.displayMedium, fontSize: font.lg,
   },
-  linkNoteText: { flex: 1, color: colors.accentLight, fontSize: font.xs, lineHeight: 16 },
+  notes: {
+    minHeight: 40, maxHeight: 120, paddingVertical: spacing.sm, textAlignVertical: 'top',
+    color: colors.textSecondary, fontFamily: typeface.body, fontSize: font.md,
+  },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.xs },
+  linkText: { color: colors.textTertiary, fontFamily: typeface.body, fontSize: font.sm },
 
-  label: {
-    color: colors.textTertiary, fontSize: font.xs, fontWeight: '800',
-    letterSpacing: 1.1, marginTop: spacing.md, marginBottom: spacing.xs,
+  tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
+  tool: {
+    flexShrink: 1, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.card,
+    borderWidth: 1, borderColor: 'transparent',
   },
-  input: {
-    backgroundColor: colors.card, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.borderLight,
-    paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2,
-    color: colors.textPrimary, fontSize: font.md,
+  toolOpen: { borderColor: colors.borderLight },
+  toolText: { flexShrink: 1, color: colors.textPrimary, fontFamily: typeface.body, fontSize: font.sm },
+  save: {
+    marginLeft: 'auto', minHeight: 40, minWidth: 64, paddingHorizontal: spacing.md,
+    alignItems: 'center', justifyContent: 'center',
+    borderRadius: radius.full, backgroundColor: colors.action,
   },
-  inputMulti: { minHeight: 72, textAlignVertical: 'top' },
-
-  calToggle: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
-    marginTop: spacing.xs, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  calToggleText: { flex: 1, color: colors.textSecondary, fontSize: font.xs, fontWeight: '700' },
-  calToggleValue: { color: colors.accentLight, fontSize: font.xs, fontWeight: '800' },
-
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: {
-    paddingHorizontal: spacing.sm + 4, paddingVertical: 7, borderRadius: radius.full,
-    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
-  },
-  chipOn: { backgroundColor: colors.accent + '24', borderColor: colors.accent },
-  chipText: { color: colors.textSecondary, fontSize: font.xs, fontWeight: '700' },
-  chipTextOn: { color: colors.accentLight },
+  // Colours, not opacity: Pressable animates its own.
+  saveOff: { backgroundColor: colors.card },
+  saveTextOff: { color: colors.textTertiary },
+  saveText: { color: colors.onAction, fontFamily: typeface.bodyBold, fontSize: font.md },
+  panel: { marginTop: spacing.md },
 
   errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginTop: spacing.md },
-  errorText: { flex: 1, color: colors.danger, fontSize: font.xs, lineHeight: 16 },
-
-  saveWrap: { borderRadius: radius.md, marginTop: spacing.md },
-  saveBtn: { borderRadius: radius.md, paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center', minHeight: 50 },
-  saveBtnOff: { opacity: 0.45 },
-  saveText: { color: colors.onAction, fontSize: font.md, fontWeight: '800' },
-  deleteBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
-    minHeight: 44, marginTop: spacing.xs,
-  },
-  deleteText: { color: colors.danger, fontSize: font.sm, fontWeight: '700' },
+  errorText: { flex: 1, color: colors.danger, fontFamily: typeface.body, fontSize: font.sm },
 }));
 
 /** Memoized: the sheet stays MOUNTED while closed so <Modal animationType="fade">

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from './Pressable';
 import { Icon } from './Icon';
 import { toISODate, parseLocal, todayISO } from '../services/todoDates';
-import { colors, spacing, font, radius, themed } from '../constants/theme';
+import { colors, spacing, font, radius, typeface, themed } from '../constants/theme';
 
 /**
  * A month-grid date picker built from plain Views.
@@ -24,7 +24,7 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 interface Props {
   /** "YYYY-MM-DD", or null for no date ("Someday"). */
   value: string | null;
-  onChange: (iso: string | null) => void;
+  onChange: (iso: string) => void;
 }
 
 export function DatePicker({ value, onChange }: Props) {
@@ -121,15 +121,6 @@ export function DatePicker({ value, onChange }: Props) {
         })}
       </View>
 
-      <View style={styles.footer}>
-        <Pressable
-          style={[styles.footBtn, !value && styles.footBtnOn]}
-          onPress={() => onChange(null)}
-          scaleTo={0.96}
-        >
-          <Text style={[styles.footText, !value && styles.footTextOn]}>Someday (no date)</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
@@ -139,10 +130,7 @@ function startOfMonth(d: Date): Date {
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: {
-    backgroundColor: colors.card, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.borderLight, padding: spacing.sm,
-  },
+  wrap: { paddingTop: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: {
     width: 30, height: 30, borderRadius: radius.full,
@@ -150,12 +138,12 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.cardElevated,
   },
   navBtnOff: { opacity: 0.4 },
-  monthLabel: { color: colors.textPrimary, fontSize: font.sm, fontWeight: '800' },
+  monthLabel: { color: colors.textPrimary, fontFamily: typeface.bodyBold, fontSize: font.sm },
 
   weekRow: { flexDirection: 'row', marginTop: spacing.sm },
   weekday: {
     width: `${100 / 7}%`, textAlign: 'center',
-    color: colors.textTertiary, fontSize: 10, fontWeight: '800',
+    color: colors.textTertiary, fontFamily: typeface.body, fontSize: 10,
   },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 },
@@ -166,16 +154,7 @@ const styles = themed(() => StyleSheet.create({
   },
   dayToday: { borderWidth: 1, borderColor: colors.accent },
   daySelected: { backgroundColor: colors.accent },
-  dayText: { color: colors.textPrimary, fontSize: font.sm, fontWeight: '600' },
+  dayText: { color: colors.textPrimary, fontFamily: typeface.body, fontSize: font.sm },
   dayTextPast: { color: colors.textTertiary, opacity: 0.45 },
   dayTextSelected: { color: colors.onAction },
-
-  footer: { marginTop: spacing.xs },
-  footBtn: {
-    borderRadius: radius.sm, paddingVertical: spacing.sm, alignItems: 'center',
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.cardElevated,
-  },
-  footBtnOn: { borderColor: colors.accent, backgroundColor: colors.accent + '1A' },
-  footText: { color: colors.textSecondary, fontSize: font.xs, fontWeight: '700' },
-  footTextOn: { color: colors.accentLight },
 }));
