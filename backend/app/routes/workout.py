@@ -51,7 +51,7 @@ def _get_reel_or_404(reel_id: str, user: AuthUser, db: Session) -> ReelDB:
     reel = db.query(ReelDB).filter(ReelDB.id == reel_id, ReelDB.user_id == user.id).first()
     if not reel:
         raise HTTPException(status_code=404, detail="Reel not found")
-    # ⚠️ A LOCKED SAVE IS READ-ONLY, AND AN AI ACTION IS NOT A READ. Everything in
+    # ⚠️ A LOCKED SAVE CANNOT BE OPENED OR SPENT ON. Everything in
     # this module either generates from the reel or charges the AI budget, so there is
     # no caller here that should be allowed through — unlike reels.py, where DELETE
     # has to be. Mirrors _get_owned_reel_or_404 there; see app/library_lock.py.
@@ -59,11 +59,7 @@ def _get_reel_or_404(reel_id: str, user: AuthUser, db: Session) -> ReelDB:
         ent = entitlements_for(user, db)
         raise HTTPException(
             status_code=403,
-            detail=(
-                f"This save is locked. Your library holds more than the {ent.save_limit} "
-                f"your plan keeps open, so the oldest are read-only — nothing has been "
-                f"deleted. Delete some newer saves to unlock it, or go Pro."
-            ),
+            detail=library_lock.locked_detail(ent),
         )
     return reel
 

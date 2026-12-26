@@ -101,9 +101,8 @@ class Settings:
     # paying feels like, and a trial that quietly caps at the free number
     # teaches the wrong thing about the product.
     #
-    # The cap gates NEW saves only — existing saves are never locked, and
-    # view/search/delete stay open at any count, including above the cap for
-    # anyone grandfathered in.
+    # Past the cap, new saves are refused AND everything but the newest `save_limit`
+    # saves locks: listed and deletable, not openable. See app/library_lock.py.
     FREE_SAVE_LIMIT: int = int(os.getenv("FREE_SAVE_LIMIT", "50"))
     PRO_SAVE_LIMIT: int = int(os.getenv("PRO_SAVE_LIMIT", "500"))
     # ⚠️ THE TRIAL NO LONGER GETS THE PRO CAP (owner, 2026-10-06), and this

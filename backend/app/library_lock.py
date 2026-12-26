@@ -6,8 +6,8 @@ Owner decision 2026-10-06, choosing "lock, do not delete" over deleting the exce
     trial days can leave someone well over the free line the day the trial ends.
 
 ⚠️ NOTHING IS EVER DELETED, AND THAT IS THE POINT OF THIS MODULE. The newest
-`save_limit` saves stay fully open; everything older becomes read-only — still in the
-library, still visible, still deletable — until the user either deletes enough newer
+`save_limit` saves stay fully open; everything older locks — still listed, still
+deletable, but not openable — until the user either deletes enough newer
 saves or upgrades. Every lock in here is reversible by an action the user can take, and
 the moment the cap rises the same rows unlock with no migration and no restore.
 
@@ -30,7 +30,8 @@ from sqlalchemy.orm import Session
 
 from app.auth import AuthUser
 from app.database import ReelDB
-from app.entitlements import entitlements_for
+from app.config import settings
+from app.entitlements import Entitlements, entitlements_for
 
 
 def lock_cutoff(db: Session, user_id: str, save_limit: int | None) -> datetime | None:
@@ -71,6 +72,20 @@ def is_locked(reel: ReelDB, cutoff: datetime | None) -> bool:
         # must never mean inaccessible.
         return False
     return created < cutoff
+
+
+def locked_detail(ent: Entitlements) -> str:
+    """What the 403 says. Every route that refuses a locked save uses this one text.
+
+    Says what happened, why, and BOTH ways out: a lock whose only exit costs money reads
+    as a hostage note. Pro is not offered to someone who already has it.
+    """
+    pro = "" if ent.tier == "pro" else f", or go Pro to keep {settings.PRO_SAVE_LIMIT} open"
+    return (
+        f"This save is locked and can't be opened. Your plan keeps your newest "
+        f"{ent.save_limit} saves open, and your library holds more. Nothing has been "
+        f"deleted. Delete some newer saves to unlock it{pro}."
+    )
 
 
 def cutoff_for(user: AuthUser, db: Session) -> datetime | None:
