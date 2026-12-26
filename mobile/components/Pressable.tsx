@@ -27,8 +27,8 @@ interface Props {
    * nests legally. Pass it explicitly only on a leaf control that is genuinely
    * never inside another pressable.
    */
-  accessibilityRole?: 'button' | 'link' | 'none' | 'switch';
-  /** Needed by 'switch' rows — a switch with no checked state is unreadable to a screen reader. */
+  accessibilityRole?: 'button' | 'link' | 'none' | 'switch' | 'checkbox';
+  /** Needed by 'switch' and 'checkbox' — one with no checked state is unreadable to a screen reader. */
   accessibilityState?: { checked?: boolean; disabled?: boolean; selected?: boolean; expanded?: boolean };
   accessibilityHint?: string;
 }

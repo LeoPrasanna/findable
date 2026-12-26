@@ -57,6 +57,8 @@ interface Props {
    * original row via `onSaved`.
    */
   onError?: (message: string) => void;
+  /** Shows "Delete task" while editing. The caller owns the undo. */
+  onDelete?: (todo: Todo) => void;
   /** Create-from-a-save: links the todo to this reel and lets the server copy
    *  in the reel's title + summary when the fields are left untouched. */
   reelId?: string;
@@ -70,7 +72,7 @@ interface Props {
 }
 
 function TodoEditorImpl({
-  visible, onClose, onSaved, onOptimistic, onFailed, onError, reelId, defaultTitle, defaultDescription, editing,
+  visible, onClose, onSaved, onOptimistic, onFailed, onError, onDelete, reelId, defaultTitle, defaultDescription, editing,
   defaultPriority = 'medium',
 }: Props) {
   const [title, setTitle] = useState('');
@@ -355,6 +357,17 @@ function TodoEditorImpl({
                 : <Text style={styles.saveText}>{editing ? 'Save changes' : `Add${due ? ` · ${formatDue(due)}` : ''}`}</Text>}
             </LinearGradient>
           </Pressable>
+          {editing && onDelete && (
+            <Pressable
+              style={styles.deleteBtn}
+              onPress={() => { onClose(); onDelete(editing); }}
+              scaleTo={0.97}
+              accessibilityRole="button"
+            >
+              <Icon name="trash" size={14} color={colors.danger} />
+              <Text style={styles.deleteText}>Delete task</Text>
+            </Pressable>
+          )}
         </Pressable>
       </Pressable>
       </KeyboardAvoidingView>
@@ -422,6 +435,11 @@ const styles = themed(() => StyleSheet.create({
   saveBtn: { borderRadius: radius.md, paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center', minHeight: 50 },
   saveBtnOff: { opacity: 0.45 },
   saveText: { color: colors.onAction, fontSize: font.md, fontWeight: '800' },
+  deleteBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
+    minHeight: 44, marginTop: spacing.xs,
+  },
+  deleteText: { color: colors.danger, fontSize: font.sm, fontWeight: '700' },
 }));
 
 /** Memoized: the sheet stays MOUNTED while closed so <Modal animationType="fade">

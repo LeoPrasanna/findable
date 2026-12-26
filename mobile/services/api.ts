@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { getAccessToken } from './supabase';
 import { dropThumb } from './thumbStore';
+import { writeGuard } from './todoMerge';
 import type { ClientMetadata } from './clientExtract';
 import type { ImportItem } from './importParse';
 
@@ -155,6 +156,8 @@ export interface Todo {
   id: string;
   /** null once the linked reel is deleted — the todo outlives it. */
   reel_id: string | null;
+  /** The linked save's picture. Only the list sends it, so read it as "maybe". */
+  thumbnail_url?: string | null;
   title: string;
   description: string | null;
   priority: TodoPriority;
@@ -319,9 +322,15 @@ export interface TaskListResponse {
 let onMutate: (() => void) | null = null;
 export function setMutationHook(fn: () => void) { onMutate = fn; }
 
+/** Every to-do write passes through request(), so this is the one place that sees them all. */
+export const todoWrites = writeGuard();
+const TODO_PATH = /\/todos?(\/|$)/;
+
 async function request<T>(path: string, options?: RequestInit, timeoutMs = 55000): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const todoWrite = (options?.method || 'GET').toUpperCase() !== 'GET' && TODO_PATH.test(path);
+  if (todoWrite) todoWrites.begin();
 
   try {
     // Attach the Supabase access token so the backend can scope to this user.
@@ -359,6 +368,7 @@ async function request<T>(path: string, options?: RequestInit, timeoutMs = 55000
     throw e;
   } finally {
     clearTimeout(timer);
+    if (todoWrite) todoWrites.end();
   }
 }
 

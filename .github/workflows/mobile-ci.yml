@@ -67,6 +67,7 @@ jobs:
           # update from the installed build — verified with `fingerprint:compare`,
           # where that one added line was the ENTIRE diff. A dev-only script must
           # never cost an EAS build. New self-checks go here, not in package.json.
+          node --experimental-strip-types --no-warnings components/emptyDeck.test.ts
           node --experimental-strip-types --no-warnings components/coverStyle.test.ts
           node --experimental-strip-types --no-warnings services/cardTitle.test.ts
           node --experimental-strip-types --no-warnings services/readFailure.test.ts

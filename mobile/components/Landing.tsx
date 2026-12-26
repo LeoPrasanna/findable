@@ -13,6 +13,7 @@ import { emitUi, onUi } from '../services/uiBus';
 import { ASK_MIN_REELS } from '../constants/limits';
 import { TAB_BAR_CLEARANCE } from './TabBar';
 import { getSaveCount, hydrateSaveCount, rememberSaveCount } from '../services/saveCount';
+import { warmSlate } from '../services/todoCache';
 import { RollingTagline } from './RollingTagline';
 
 /**
@@ -128,9 +129,8 @@ export function Landing({ onEnter }: { onEnter: () => void }) {
   const wantsSlate = (total ?? 0) >= ASK_MIN_REELS;
   useFocusEffect(useCallback(() => {
     if (!wantsSlate) return;
-    const today = new Date().toLocaleDateString('en-CA');   // YYYY-MM-DD, local
-    api.listTodos(false, today)
-      .then(d => setSlate({ open: d.stats.open, doneToday: d.stats.completed_today }))
+    warmSlate()
+      .then(s => setSlate({ open: s.open, doneToday: s.completed_today }))
       .catch(() => {});   // a missing counter just doesn't render; never a blocker
   }, [wantsSlate, attempt]));
 

@@ -1,51 +1,56 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Animated, Easing, AccessibilityInfo } from 'react-native';
-import { Icon } from './Icon';
-import { colors, spacing, themed } from '../constants/theme';
+import Svg, { Path } from 'react-native-svg';
+import { colors, isDark, spacing } from '../constants/theme';
+import { BURST, COVER, FACE, LIT, LOOP, REST, SLOTS, TICK, type Track } from './emptyDeck';
 
 /**
- * The drawing above "Nothing to follow through on" — three task rows that tick
- * themselves off, rest, and start again.
+ * The picture on an empty Slate: finished tasks step past like cards in a deck, and it
+ * stops on the app icon, which lights up (owner's pick, 2026-12-26).
  *
- * ⚠️ IT SAYS *DONE*, NOT *EMPTY*, AND THAT IS THE WHOLE DESIGN. The screen it sits
- * on reads "0 OPEN · 8 DONE · 0 OVERDUE": arriving here is an achievement, not a
- * void. The obvious empty-state drawings — a dusty box, a shrugging character, a
- * dashed outline — all say "you have nothing", which is the wrong sentence for
- * someone who just cleared their list.
+ * ⚠️ IT SAYS *DONE*, NOT *EMPTY*. Arriving here is an achievement, so the obvious
+ * drawings (a dusty box, a shrugging character) would say the wrong thing.
  *
- * ⚠️ IT IS MADE OF RULES AND NOTHING ELSE. The library, the plan cards and every
- * section header in this app are built from hairlines (`Rule`), so a checklist
- * drawn as three hairlines belongs to the same system. An illustration would not.
- * The note at the call site in app/todos.tsx records that an icon was REMOVED from
- * this exact spot for being the one thing that made the screen look bespoke — this
- * is deliberately quieter than that icon was, not louder.
- *
- * ⚠️ NO NEW DEPENDENCY, and that is load-bearing rather than thrifty: a Lottie or
- * Rive runtime is a NATIVE module, which moves the fingerprint and costs an Android
- * and an iOS build before anyone could see it. This is Views and `Animated`, so it
- * ships over the air. See mobile/AGENTS.md.
+ * ⚠️ NO NEW DEPENDENCY, and that is load-bearing: a Lottie or Rive runtime is a NATIVE
+ * module, which moves the fingerprint and costs two builds. This is Views, `Animated` and
+ * the react-native-svg the icons already use, so it ships over the air.
  */
 
-/** Bar widths, one per row. Varying them is what stops three identical bars
- *  reading as a loading skeleton. */
-const ROWS = [140, 96, 116];
+/** Points per unit of the drawing. The deck itself is about 300 units wide. */
+const U = 0.75;
+const ORANGE = '#E96B34';   // the icon's own colour; `colors.accent` is black in light mode
+const PAPER = '#F5EDE1';
+const INK = '#1C1C20';
 
-const TICK_MS = 420;
-/** Gap between one row ticking and the next. */
-const STAGGER_MS = 260;
-/** How long the finished list is held before it resets. Long on purpose: this is
- *  a resting screen, and a short loop would make it a flicker in the corner of
- *  someone's eye while they read the sentence underneath. */
-const HOLD_MS = 2200;
-const FADE_MS = 500;
+/** Where the lines of text sit on each of the three tasks. */
+const TITLE = [48, 58, 44];
+const LINES = [[104, 70, 96], [104, 84, 60], [104, 96, 88]];
+
+const BOOKMARK = 'M66 62A32 32 0 0 1 98 30L158 30A32 32 0 0 1 190 62L190 205.43A13 13 0 0 1 170.48 216.68L134.52 195.82A13 13 0 0 0 121.48 195.82L85.52 216.68A13 13 0 0 1 66 205.43Z';
+const PLAY = 'M100 93.09A8 8 0 0 1 112.01 86.17L148.07 107.08A8 8 0 0 1 148.07 120.92L112.01 141.83A8 8 0 0 1 100 134.91Z';
+const RAYS = Array.from({ length: 16 }, (_, i) => {
+  const angle = (i / 16) * 2 * Math.PI + 0.3;
+  const end = 160 + ((i * 7) % 5) * 9;
+  const point = (r: number) => `${(Math.cos(angle) * r).toFixed(1)} ${(Math.sin(angle) * r).toFixed(1)}`;
+  return `M${point(end - 22)}L${point(end)}`;
+}).join('');
+
+/** A box in drawing units, placed by its centre's offset from the middle. */
+const box = (w: number, h: number, dx = 0, dy = 0, r = 0) => ({
+  position: 'absolute' as const,
+  width: w * U,
+  height: h * U,
+  left: (dx - w / 2) * U,
+  top: (dy - h / 2) * U,
+  borderRadius: r * U,
+});
+/** The same, given its left edge: for lines of text. */
+const line = (w: number, h: number, left: number, top: number) => box(w, h, left + w / 2, top + h / 2, h / 2);
 
 export function EmptySlate() {
   /**
-   * ⚠️ REDUCE MOTION IS HONOURED AND IS NOT A NICETY. Same floor as PromoTile: a
-   * repeating animation is exactly what both platforms expose this setting to stop.
-   * The still frame is the FINISHED state — all three ticked — because that is the
-   * frame that still carries the meaning. Freezing on the empty state would say the
-   * opposite of what the drawing is for.
+   * ⚠️ REDUCE MOTION HOLDS THE FINISHED FRAME, the icon lit. A repeating animation is
+   * exactly what that setting exists to stop, and this is the frame with the meaning.
    */
   const [still, setStill] = useState(false);
   useEffect(() => {
@@ -57,144 +62,98 @@ export function EmptySlate() {
     return () => { alive = false; sub?.remove(); };
   }, []);
 
-  /** One 0 → 1 per row: 0 is an open task, 1 is a ticked one. */
-  const ticks = useRef(ROWS.map(() => new Animated.Value(0))).current;
-
+  const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (still) {
-      ticks.forEach(t => t.setValue(1));   // hold the finished frame
-      return;
-    }
+    if (still) { t.setValue(REST); return; }
+    t.setValue(0);
     const loop = Animated.loop(
-      Animated.sequence([
-        Animated.stagger(
-          STAGGER_MS,
-          ticks.map(t =>
-            Animated.timing(t, {
-              toValue: 1,
-              duration: TICK_MS,
-              easing: Easing.out(Easing.cubic),
-              // Transform and opacity only — so the loop runs on the UI thread and
-              // keeps moving while the list re-renders behind it.
-              useNativeDriver: true,
-            }),
-          ),
-        ),
-        Animated.delay(HOLD_MS),
-        // Clear all three together rather than un-ticking them one by one:
-        // reversing the stagger would read as tasks being UNdone.
-        Animated.parallel(
-          ticks.map(t =>
-            Animated.timing(t, { toValue: 0, duration: FADE_MS, useNativeDriver: true }),
-          ),
-        ),
-        Animated.delay(400),
-      ]),
+      Animated.timing(t, { toValue: LOOP, duration: LOOP * 1000, easing: Easing.linear, useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
-  }, [still, ticks]);
+  }, [still, t]);
+
+  const on = (r: Track) => t.interpolate(r);
+  const map = (r: Track, f: (v: number) => number): Track => ({ ...r, outputRange: r.outputRange.map(f) });
+  const c = isDark()
+    ? { near: '#A09990', far: '#5B5761', mark: PAPER, edge: colors.background }
+    : { near: '#A89F95', far: '#D9D3CB', mark: INK, edge: '#CFC8BE' };
+  const card = box(148, 188, 0, 0, 24);
+  const place = (depth: number) => [styles.middle, {
+    opacity: on(SLOTS[depth].opacity),
+    transform: [{ translateX: on(map(SLOTS[depth].x, x => x * U)) }, { scale: on(SLOTS[depth].scale) }],
+  }];
 
   return (
-    /**
-     * ⚠️ THIS CARRIES THE SCREEN-READER TEXT NOW. It used to be hidden, because the
-     * kicker and title underneath said it in words. The owner deleted those, so a
-     * hidden drawing would have left VoiceOver and TalkBack with an empty screen —
-     * the sighted change must not become a blind regression.
-     */
+    // The picture is the only thing here, so it carries the words a screen reader needs.
     <View
       style={styles.wrap}
       accessible
       accessibilityRole="image"
       accessibilityLabel="All clear. Nothing to follow through on."
     >
-      <View style={styles.list}>
-      {ROWS.map((width, i) => {
-        const t = ticks[i];
-        return (
-          <View key={i} style={styles.row}>
-            <View style={styles.box}>
-              {/* The empty box fades out as the check fades in, so the two never
-                  both read as present. */}
-              <Animated.View
-                style={[styles.ring, { opacity: t.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0] }) }]}
-              />
-              <Animated.View
-                style={[
-                  styles.check,
-                  {
-                    opacity: t.interpolate({ inputRange: [0.35, 1], outputRange: [0, 1] }),
-                    transform: [{ scale: t.interpolate({ inputRange: [0.35, 1], outputRange: [0.4, 1] }) }],
-                  },
-                ]}
-              >
-                <Icon name="checkmark" size={18} color={colors.textPrimary} />
-              </Animated.View>
-            </View>
+      <View style={styles.middle}>
+        <Animated.View style={[box(400, 400), { opacity: on(BURST.opacity), transform: [{ scale: on(BURST.scale) }] }]}>
+          <Svg width="100%" height="100%" viewBox="-200 -200 400 400">
+            <Path d={RAYS} stroke={ORANGE} strokeWidth={4.5} strokeLinecap="round" />
+          </Svg>
+        </Animated.View>
 
-            <View style={[styles.bar, { width }]}>
-              <Animated.View
-                style={[
-                  StyleSheet.absoluteFill,
-                  styles.barFill,
-                  { opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0.28] }) },
-                ]}
-              />
-              {/* The strike is a second hairline scaled from the left, which the
-                  native driver can do; animating `width` could not. */}
-              <Animated.View
-                style={[
-                  styles.strike,
-                  {
-                    opacity: t.interpolate({ inputRange: [0.3, 0.8], outputRange: [0, 1] }),
-                    transform: [
-                      { translateX: -width / 2 },
-                      { scaleX: t.interpolate({ inputRange: [0.3, 1], outputRange: [0, 1] }) },
-                      { translateX: width / 2 },
-                    ],
-                  },
-                ]}
-              />
+        {/* Deepest first. Everything behind the front card is blank on purpose: see emptyDeck.ts. */}
+        {[5, 4, 3, 2, 1].map(depth => (
+          <Animated.View key={depth} style={place(depth)}>
+            <View style={[box(154, 194, 0, 0, 27), { backgroundColor: colors.background }]} />
+            <View style={[card, { backgroundColor: c.near }]} />
+            <Animated.View style={[card, { backgroundColor: c.far, opacity: on(SLOTS[depth].far) }]} />
+          </Animated.View>
+        ))}
+
+        <Animated.View style={place(0)}>
+          {TICK.map((tick, i) => (
+            <Animated.View key={i} style={{ opacity: on(FACE[i]) }}>
+              <View style={[box(154, 194, 0, 0, 27), { backgroundColor: c.edge }]} />
+              <View style={[card, { backgroundColor: PAPER }]} />
+              <View style={[box(34, 34, -38, -52, 17), styles.ring]} />
+              <Animated.View style={[box(34, 34, -38, -52, 17), styles.tick, { opacity: on(tick), transform: [{ scale: on(map(tick, v => 0.5 + v / 2)) }] }]}>
+                <Svg width="60%" height="60%" viewBox="0 0 20 20">
+                  <Path d="M3 10.5L8 16L17.5 4.5" stroke="#FFFFFF" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                </Svg>
+              </Animated.View>
+              <Animated.View style={[line(TITLE[i], 11, -10, -58), { backgroundColor: INK, opacity: on(map(tick, v => 1 - v * 0.6)) }]} />
+              {LINES[i].map((w, n) => <View key={n} style={[line(w, 8, -52, -14 + n * 20), styles.text]} />)}
+            </Animated.View>
+          ))}
+
+          <Animated.View style={{ opacity: on(FACE[3]) }}>
+            <View style={box(152, 224)}>
+              <Svg width="100%" height="100%" viewBox="60.14 24 135.72 200">
+                <Path d={BOOKMARK} fill={colors.background} stroke={colors.background} strokeWidth={5} />
+                <Path d={BOOKMARK} fill={c.mark} />
+                <Path d={PLAY} fill="#8B867F" />
+              </Svg>
             </View>
-          </View>
-        );
-      })}
+            <Animated.View style={[box(100, 100, -4, -11), { opacity: on(LIT), transform: [{ scale: on(map(LIT, v => 1 + v * 0.12)) }] }]}>
+              <Svg width="100%" height="100%" viewBox="79.36 69.36 89.28 89.28">
+                <Path d={PLAY} fill={ORANGE} />
+              </Svg>
+            </Animated.View>
+          </Animated.View>
+
+          <Animated.View style={{ opacity: on(COVER) }}>
+            <View style={[box(154, 194, 0, 0, 27), { backgroundColor: colors.background }]} />
+            <View style={[card, { backgroundColor: c.near }]} />
+          </Animated.View>
+        </Animated.View>
       </View>
     </View>
   );
 }
 
-/**
- * ⚠️ SIZED AND COLOURED TO ACTUALLY BE SEEN. The first pass used `ghostLine` at
- * 14px and 2px bars and read as three faint smudges — the same mistake the owner
- * had already called out once ("your animation is very very subtle"). `ghostLine`
- * is 10% white: correct for a tile seam, invisible for the subject of a drawing.
- * These use the TEXT ramp instead, so the parts carry the same weight as type.
- */
-const BOX = 26;
-
-const styles = themed(() => StyleSheet.create({
-  // Takes over the centring `EmptyState` used to do, now that it is the only
-  // thing on the screen. `list` stays left-aligned so the ragged right edge still
-  // reads as a checklist rather than as three centred dashes.
+const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  list: { gap: 16, alignItems: 'flex-start' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  box: { width: BOX, height: BOX, alignItems: 'center', justifyContent: 'center' },
-  ring: {
-    position: 'absolute',
-    top: 0, right: 0, bottom: 0, left: 0,
-    borderWidth: 1,
-    borderColor: colors.textTertiary,
-    borderRadius: 7,
-  },
-  check: { alignItems: 'center', justifyContent: 'center' },
-  bar: { height: 4, justifyContent: 'center' },
-  barFill: { backgroundColor: colors.textTertiary, borderRadius: 2 },
-  strike: {
-    position: 'absolute',
-    left: 0, right: 0,
-    height: 1.5,
-    backgroundColor: colors.textSecondary,
-  },
-}));
+  /** Zero-sized: every part places itself around this point. */
+  middle: { width: 0, height: 0 },
+  ring: { borderWidth: 3, borderColor: '#8B867F' },
+  tick: { backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  text: { backgroundColor: '#CFC4B5' },
+});

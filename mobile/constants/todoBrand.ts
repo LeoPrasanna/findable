@@ -12,12 +12,10 @@ export const TODO_ADD_LABEL = 'Add to your slate';
 export const TODO_ADDED_LABEL = 'On your slate';
 
 /**
- * The list screen's hero cycles through these — "My Docket 📜", "My Almanac 🌙".
- * It's the one place the feature gets to be playful, because it's a screen the
- * user opens on purpose rather than lands on.
+ * The list screen's title: one of these a day, standing still. They used to roll
+ * past, which the owner found distracting (2026-12-26).
  *
- * Keep every entry readable directly after "My", and keep it short enough not
- * to wrap on a narrow phone.
+ * Keep them short enough not to wrap on a narrow phone.
  */
 export interface TodoRollName {
   name: string;
@@ -49,27 +47,11 @@ export const TODO_ROLL_NAMES: readonly TodoRollName[] = [
 ];
 
 /**
- * Rolled through the dashboard header. Short, famous, attributed — widely
- * circulated aphorisms, quoted in full and credited (attributions are the
- * commonly cited ones).
+ * One a day, standing still at the foot of the list. Short, famous, attributed —
+ * widely circulated aphorisms, quoted in full with the commonly cited credit.
  *
- * ⚠️ HARD BUDGET: ~58 CHARACTERS, ATTRIBUTION INCLUDED.
- *
- * The old rule here said "keep each to one line" without saying what a line
- * was, so entries drifted to 85 characters and got clipped by the roller — the
- * Carnegie one ("Do the hard jobs first…", 85 chars) was the worst. The real
- * constraint is measurable: the compact roller is a 42px viewport with
- * `overflow: hidden` at lineHeight 18, so exactly TWO lines fit, and the
- * animation translates ±22px through that window — meaning anything that needs
- * a third line is sliced mid-glyph rather than merely truncated.
- *
- * At font.sm (12px, italic) in the dashboard card that works out to ~58
- * characters. Surname-only attributions are how the longer quotes earn their
- * place. Do not "fix" an over-long entry by paraphrasing it: a trimmed quote
- * with the original name still attached is a misquote. Pick a shorter one.
- *
- * The roller also clamps to `numberOfLines={2}` at the call site (app/todos.tsx)
- * so a future over-long line degrades to an ellipsis instead of a sliced word.
+ * Do not shorten an over-long entry by paraphrasing it: a trimmed quote with the
+ * original name still attached is a misquote. Pick a shorter one.
  */
 export const TODO_QUOTES = [
   '"Well done is better than well said." — Franklin',
