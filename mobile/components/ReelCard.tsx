@@ -9,7 +9,7 @@ import { Reel, thumbCandidates } from '../services/api';
 import * as haptics from '../services/haptics';
 import { getCachedUsage } from '../services/usageCache';
 import { resetsAtLabel } from '../services/quotaReset';
-import { canRefreshThumb, refreshThumb } from '../services/thumbRefresh';
+import { refreshThumb } from '../services/thumbRefresh';
 import { dropThumb, keepThumb, localThumb } from '../services/thumbStore';
 import { Pressable } from './Pressable';
 import { Label } from './kit';
@@ -74,7 +74,7 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
    * that the stored URL is permanently 403 and no retry of it can ever work.
    * The only repair is asking the platform again, which is what this is. Also
    * covers reels whose extraction failed at save time and never had one.
-   * Bounded per session in services/thumbRefresh.ts.
+   * Queued and paced in services/thumbRefresh.ts.
    */
   const [repaired, setRepaired] = useState<string | null>(null);
   const [repairing, setRepairing] = useState(false);
@@ -177,7 +177,7 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
   };
 
   const tryRepair = () => {
-    if (repairing || repaired || !canRefreshThumb(reel.id)) return;
+    if (repairing || repaired) return;
     setRepairing(true);
     refreshThumb(reel.id)
       .then(url => { if (url) setRepaired(url); })

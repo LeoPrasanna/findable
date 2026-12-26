@@ -15,6 +15,7 @@ touch it, which is why the symptom read as intermittent. YouTube is immune
 Mock-based throughout: a test that reached Instagram would pass on a laptop and
 fail in CI, which is the standing rule in TODO.md.
 """
+import httpx
 import pytest
 from unittest.mock import patch
 from datetime import datetime
@@ -23,10 +24,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app import ratelimit
 from app.main import app
 from app.database import Base, ReelDB, get_db
 from app.auth import get_current_user, AuthUser
 from app.routes import reels as reels_routes
+from app.services import extractor
 
 USER_A = "user-aaaa"
 USER_B = "user-bbbb"
@@ -174,3 +177,71 @@ class TestRefreshEndpoint:
         with patch.object(reels_routes.extractor, "instagram_embed",
                           return_value={"image": FRESH}):
             assert client.post("/api/reels/nope/thumbnail").status_code == 404
+
+
+class TestBackingOff:
+    """Repairs leave from the same address that saving a post depends on, so they are the
+    first thing to stop when Instagram objects."""
+
+    @pytest.fixture(autouse=True)
+    def _fresh(self, monkeypatch):
+        monkeypatch.setattr(extractor, "_ig_rest_until", 0.0)
+        monkeypatch.setattr(extractor, "_breaker", {})
+        ratelimit._store.clear()
+        yield
+        ratelimit._store.clear()
+
+    def _instagram(self, monkeypatch, status, body=""):
+        calls = []
+        def get(*a, **k):
+            calls.append(a)
+            return httpx.Response(status, text=body)
+        monkeypatch.setattr(extractor._http, "get", get)
+        return calls
+
+    @pytest.mark.parametrize("status", [401, 403, 429])
+    def test_one_refusal_stops_every_repair(self, client, monkeypatch, status):
+        calls = self._instagram(monkeypatch, status)
+        first = client.post("/api/reels/expired/thumbnail")
+        # Not a 422: the post is not "private or deleted", we were turned away.
+        assert first.status_code == 429
+        assert int(first.headers["Retry-After"]) > 800
+        assert client.post("/api/reels/missing/thumbnail").status_code == 429
+        assert len(calls) == 1
+
+    def test_a_missing_post_does_not_stop_the_others(self, client, monkeypatch):
+        calls = self._instagram(monkeypatch, 404)
+        assert client.post("/api/reels/expired/thumbnail").status_code == 422
+        assert client.post("/api/reels/missing/thumbnail").status_code == 422
+        assert len(calls) == 2
+
+    def test_saving_still_works_while_repairs_rest(self, monkeypatch):
+        self._instagram(monkeypatch, 429)
+        extractor.instagram_embed(IG_URL)
+        assert extractor.instagram_rest_left() > 0
+        assert not extractor.circuit_open("instagram")
+        calls = self._instagram(monkeypatch, 200, '<div class="Caption">hello</div>')
+        assert extractor.instagram_embed(IG_URL)["description"]
+        assert len(calls) == 1
+
+    def test_repairs_rest_while_saves_are_being_refused(self, monkeypatch):
+        for _ in range(extractor._BREAKER_THRESHOLD):
+            extractor.record_result("instagram", False)
+        assert extractor.instagram_rest_left() > 0
+
+    def test_everyone_shares_one_hourly_budget(self, make_client, monkeypatch):
+        monkeypatch.setattr(reels_routes, "THUMB_REPAIRS_PER_HOUR", 1)
+        with patch.object(reels_routes.extractor, "instagram_embed",
+                          return_value={"image": FRESH}) as ig:
+            assert make_client(USER_A).post("/api/reels/expired/thumbnail").status_code == 200
+            r = make_client(USER_B).post("/api/reels/theirs/thumbnail")
+        assert r.status_code == 429
+        assert "carry on" in r.json()["detail"]
+        ig.assert_called_once()
+
+    def test_requests_that_are_not_yours_do_not_spend_the_budget(self, client, monkeypatch):
+        monkeypatch.setattr(reels_routes, "THUMB_REPAIRS_PER_HOUR", 1)
+        assert client.post("/api/reels/theirs/thumbnail").status_code == 404
+        with patch.object(reels_routes.extractor, "instagram_embed",
+                          return_value={"image": FRESH}):
+            assert client.post("/api/reels/expired/thumbnail").status_code == 200

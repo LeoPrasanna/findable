@@ -345,11 +345,12 @@ async function request<T>(path: string, options?: RequestInit, timeoutMs = 55000
         const detail = JSON.parse(raw)?.detail;
         if (typeof detail === 'string' && detail) msg = detail;
       } catch {}
-      throw new Error(msg);
+      throw Object.assign(new Error(msg), { status: res.status });
     }
     // Anything that isn't a GET may have moved the AI budget or the library
-    // counts. GET is excluded so `getUsage()` itself cannot loop.
-    if ((options?.method || 'GET').toUpperCase() !== 'GET') onMutate?.();
+    // counts. GET is excluded so `getUsage()` itself cannot loop. A repaired picture
+    // moves neither, and dozens can run in a row.
+    if ((options?.method || 'GET').toUpperCase() !== 'GET' && !path.endsWith('/thumbnail')) onMutate?.();
     return res.json();
   } catch (e: any) {
     if (e.name === 'AbortError') {

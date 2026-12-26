@@ -557,6 +557,21 @@ def _strip_tags(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
 
 
+# Picture repairs stop the moment Instagram refuses ONE embed. The breaker above needs
+# five failures, which is right for a save someone is waiting on. A repair is optional,
+# and it uses the same route from the same address that saves depend on, so it must be
+# the first thing to back off. Saves never look at this.
+_IG_REST = 900            # seconds
+_ig_rest_until = 0.0
+
+
+def instagram_rest_left() -> int:
+    """Seconds until pictures may be repaired again. 0 = go ahead."""
+    if circuit_open("instagram"):
+        return _BREAKER_COOLDOWN
+    return max(0, int(_ig_rest_until - time.monotonic()))
+
+
 def instagram_embed(url: str) -> dict:
     """Caption + thumbnail for a public Instagram reel/post, from Instagram itself.
 
@@ -585,6 +600,10 @@ def instagram_embed(url: str) -> dict:
             f"https://www.instagram.com/reel/{m.group(1)}/embed/captioned/",
             headers=_HONEST_UA, follow_redirects=True, timeout=12,
         )
+        if r.status_code in (401, 403, 429):
+            global _ig_rest_until
+            _ig_rest_until = time.monotonic() + _IG_REST
+            logger.warning(f"[IG-EMBED] refused with {r.status_code}; picture repairs rest for {_IG_REST}s")
         if r.status_code != 200:
             return {}
         html = r.text
