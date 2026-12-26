@@ -1,0 +1,7 @@
+# These files are hashed into the app's runtime version. With Windows line endings the hash
+# differs, and an update published from it reaches no phone, silently. Keep them LF.
+eas.json text eol=lf
+app.json text eol=lf
+package.json text eol=lf
+plugins/** text eol=lf
+modules/** text eol=lf
