@@ -10,6 +10,7 @@ import * as haptics from '../services/haptics';
 import { getCachedUsage } from '../services/usageCache';
 import { resetsAtLabel } from '../services/quotaReset';
 import { canRefreshThumb, refreshThumb } from '../services/thumbRefresh';
+import { dropThumb, keepThumb, localThumb } from '../services/thumbStore';
 import { Pressable } from './Pressable';
 import { Label } from './kit';
 import {
@@ -63,6 +64,9 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
   // fail. `candidate` is an index into that list.
   const candidates = thumbCandidates(reel.thumbnail_url);
   const [candidate, setCandidate] = useState(0);
+  // The copy on this phone, read once per mount so saving one never swaps a picture
+  // that is already on screen.
+  const [local, setLocal] = useState(() => localThumb(reel.id));
   /**
    * A URL the server re-resolved for us after every stored candidate failed.
    *
@@ -148,8 +152,9 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
   // and none of them should make a request. The cache is filled at login and
   // refreshed on every foreground (app/_layout.tsx).
   const quotaLabel = overQuota ? resetsAtLabel(getCachedUsage()?.resets_at) : '';
-  // The repaired URL wins: it is the only one known to be currently valid.
-  const thumb = repaired ?? candidates[candidate];
+  // The phone's own copy cannot expire. After that the repaired URL wins: it is the
+  // only one known to be currently valid.
+  const thumb = local ?? repaired ?? candidates[candidate];
 
   /**
    * Every stored candidate has now failed. Ask the server for a live URL once.
@@ -159,6 +164,12 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
    * mount effect below rather than by an image error that can never happen.
    */
   const onImageFailed = () => {
+    if (local) {                 // the phone cleared it, or it will not open: back to the link
+      dropThumb(reel.id);
+      setLocal(null);
+      if (candidates.length === 0) tryRepair();
+      return;
+    }
     const next = candidate + 1;
     setCandidate(next);
     if (next < candidates.length || repaired || repairing) return;
@@ -177,7 +188,7 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
   // never fires onError, so it needs its own nudge. Both classes of the bug end
   // up in the same repair path.
   useEffect(() => {
-    if (candidates.length === 0) tryRepair();
+    if (!local && candidates.length === 0) tryRepair();
   }, [reel.id]);
 
   /**
@@ -224,9 +235,12 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
             source={{ uri: thumb }}
             style={[styles.image, { opacity: imgOpacity }]}
             resizeMode="cover"
-            onLoad={() => Animated.timing(imgOpacity, {
-              toValue: 1, duration: motion.micro, useNativeDriver: true,
-            }).start()}
+            onLoad={() => {
+              Animated.timing(imgOpacity, {
+                toValue: 1, duration: motion.micro, useNativeDriver: true,
+              }).start();
+              keepThumb(reel.id, thumb);
+            }}
             onError={onImageFailed}
           />
         ) : (

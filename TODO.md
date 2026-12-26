@@ -318,10 +318,18 @@ Owner testing 1.0.12 on 2026-09-25.
 - [x] **Pro holds 1,000 saves, up from 500** (owner, 2026-12-26). AI cost is unchanged: Ask
   sends the 12 best matches at any size. **1,000 is the ceiling:** search is built from one
   `GET /api/reels`, which returns at most 1,000. Page `libraryIndex.ts` before going higher.
-- [ ] 🔴 **Old Instagram saves lose their picture, and bigger libraries show it more.** We store
-  only a link, Instagram's expire after about 5 days, and `thumbRefresh.ts` repairs 40 per app
-  session. Proposed: keep a small copy on the phone (nothing extra stored on our side). Fix
-  before promoting "1,000 saves". Check first whether it needs a native build.
+- [x] **Pictures are kept on the phone** (owner, 2026-12-26) — `mobile/services/thumbStore.ts`.
+  Instagram, Facebook and LinkedIn links expire (Instagram's in about 5 days), so the first
+  time a tile shows one a copy is saved in the app's cache folder. Nothing is stored on our
+  side. Two sampled pictures were 53 KB and 201 KB, so 1,000 is very roughly 50-200 MB.
+  Emptied on sign-out; the phone may also clear it when short of space.
+- [ ] 🔴 **Pictures that were ALREADY blank come back slowly.** `thumbRefresh.ts` runs 3 repairs
+  at once and does not queue the rest, so a screen full of blank tiles fixes about 3 per visit,
+  not the 40 its session cap suggests. Imported Instagram saves start blank, so this is what a
+  new importer sees. A queue is the fix, but every repair is a page fetch from Instagram on our
+  server's address, and too many at once risks a block. Decide the pace first.
+- [ ] **Check the kept pictures on a real iPhone and Android phone:** open the library, turn on
+  aeroplane mode, reopen the app. Never tested on a device.
 - [ ] **Long scrolling is untested past 262 saves.** The library grid keeps every loaded tile
   mounted (`app/index.tsx`). Try 1,000 on an older Android phone.
 - [x] **Save caps are per tier: 50 free, 500 trial/pro** (owner, 2026-09-11; Pro is 1,000 now).

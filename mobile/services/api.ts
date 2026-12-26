@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { getAccessToken } from './supabase';
+import { dropThumb } from './thumbStore';
 import type { ClientMetadata } from './clientExtract';
 import type { ImportItem } from './importParse';
 
@@ -498,7 +499,8 @@ export const api = {
     }),
 
   deleteReel: (id: string) =>
-    request<{ message: string }>(`/api/reels/${id}`, { method: 'DELETE' }),
+    request<{ message: string }>(`/api/reels/${id}`, { method: 'DELETE' })
+      .then(r => { dropThumb(id); return r; }),
 
   ask: (question: string) =>
     request<AskResponse>('/api/ask', { method: 'POST', body: JSON.stringify({ question }) }),

@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Icon } from '../../components/Icon';
 import { MascotLoader } from '../../components/MascotLoader';
 import { api, Reel, Task, TaskListResponse, ItineraryResponse, Usage, ReelTodo, thumbUrl } from '../../services/api';
+import { localThumb } from '../../services/thumbStore';
 import { formatDue } from '../../services/todoDates';
 import { TODO_ADD_LABEL, TODO_ADDED_LABEL } from '../../constants/todoBrand';
 import { useWaitingMessage } from '../../constants/waitingMessages';
@@ -461,14 +462,15 @@ export default function ReelDetailScreen() {
   const PRO_HINT = 'Available on Pro. Your free plan keeps saves, summaries and search.';
   const itinRegensLeft = itin?.regenerations_left ?? 3;
   const showItinerarySection = isTravel && !isSensitive;
+  const heroUri = localThumb(reel.id) ?? thumbUrl(reel.thumbnail_url);
 
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {/* ── Hero — tap opens the original reel ───────── */}
       <Pressable style={styles.hero} onPress={() => openSourceLink(reel.url)} scaleTo={0.99}>
-        {reel.thumbnail_url ? (
-          <Image source={{ uri: thumbUrl(reel.thumbnail_url) }} style={styles.heroImg} resizeMode="cover" />
+        {heroUri ? (
+          <Image source={{ uri: heroUri }} style={styles.heroImg} resizeMode="cover" />
         ) : (
           <LinearGradient colors={platform.gradient} style={styles.heroImg}>
             <Icon name="play" size={44} color="rgba(255,255,255,0.9)" />

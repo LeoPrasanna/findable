@@ -104,6 +104,9 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
 - Per-user daily AI quota (the real cost ceiling) + per-reel AI caps + per-IP burst guard
 - Usage drill-down — see exactly what today's AI actions were spent on
 - `/health` and `/health/extract` self-test endpoints; image proxy for CDN-blocked thumbnails
+- 📱 **Pictures are kept on the phone.** The first time a tile shows an Instagram, Facebook or
+  LinkedIn picture, a copy is saved on that device (`mobile/services/thumbStore.ts`), so it
+  outlives the link. Nothing is stored on the server; sign-out empties it.
 - 🖼️ **Thumbnails repair themselves, and fall back to a drawn cover when they can't.**
   Instagram's CDN links are *signed* and die ~5 days after the save, so every Instagram
   save eventually stops rendering — `POST /api/reels/{id}/thumbnail` re-resolves one from
