@@ -849,9 +849,11 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
     step, Pro page, "What you can do", empty library, home tip, Pro card for free users.
     The tour also promised a trial of 500 saves and 30 AI actions a day when the server allows
     100 and 10; it now quotes `/usage` (`trialIntro` in `services/saveQuota.ts`).
-  - [ ] 🔴 **Two more messages are wrong about the library lock.** `app/index.tsx` tells a free
-    user over the limit "nothing you've kept is locked", but all except their newest 50 are.
-    `trialOverflow` in `services/saveQuota.ts` warns that new saves pause, not that old ones lock.
+  - [x] **Four messages were wrong about the library lock** (2026-12-26). The library popup told
+    free users over the limit "nothing you've kept is locked"; the trial warning and the menu's
+    trial note left the lock out; the locked-tile popup said "read-only" for saves that can't be
+    opened. Next server change: the 403 text in `routes/reels.py` and `routes/workout.py` also
+    says "read-only", and comments in `config.py` and `entitlements.py` still deny the lock.
   - [ ] 🔴 **`docs/APP_STORE_LISTING.md` is out of date**: it promises a trial with "unlimited
     saves" (it is 100). Check every claim in it before a store submission.
   - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes

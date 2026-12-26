@@ -21,7 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { RollingTagline } from '../components/RollingTagline';
 import { useAuth } from '../contexts/AuthContext';
 import { getCachedUsage, onUsage } from '../services/usageCache';
-import { saveQuota, trialOverflow } from '../services/saveQuota';
+import { quotaAlert, saveQuota, trialOverflow } from '../services/saveQuota';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PromoTile } from '../components/PromoTile';
 import { promoSlots, promoCards, readDismissed, promoInView, PROMO_ASPECT } from '../services/promoSlot';
@@ -96,15 +96,8 @@ export default function HomeScreen() {
     // 500 because they bought it and TRIAL has 500 because the trial shows what
     // paying feels like — telling either that "Pro holds 500" offers them the
     // number they are already sitting on, which reads as a bug, not an offer.
-    const upsell = usage?.tier === 'free' ? ' Pro holds 500.' : '';
-    // ⚠️ "DELETE A FEW" IS WRONG BY 150 FOR AN EX-TRIAL USER. The trial cap is
-    // 500 and the free cap is 50, so a library built during the trial can be far
-    // over the line the day it expires — see toDelete in services/saveQuota.ts.
-    const body = quota.level === 'full'
-      ? (quota.toDelete > 1
-        ? `Your library holds ${quota.used} saves and your plan allows ${quota.limit}. Delete ${quota.toDelete} and saving starts working again — nothing you’ve kept is locked, and you choose what goes.${upsell}`
-        : `You’ve used all ${quota.limit} saves. Delete a few from your library and saving starts working again — nothing you’ve kept is locked.${upsell}`)
-      : `${quota.used} of ${quota.limit} saves used, so there’s room for ${quota.remaining} more. Deleting anything you’re done with frees the space straight away.${upsell}`;
+    const upsell = usage?.tier === 'free' && usage.pro ? ` Pro holds ${usage.pro.save_limit}.` : '';
+    const body = quotaAlert(quota, upsell);
     if (Platform.OS === 'web') window.alert(`${title}
 
 ${body}`);
@@ -114,11 +107,7 @@ ${body}`);
   /**
    * Said once per session, the first time a trial library passes the free limit.
    *
-   * ⚠️ IT PROMISES NOTHING THE APP DOES NOT DO. Saves are never deleted — the cap
-   * gates new saves only, the library stays fully viewable, and deleting back under
-   * the line re-opens saving. Copy threatening deletion would be a lie today, and the
-   * kind that costs a one-star review the moment someone finds their reels still
-   * there. See the note on trialOverflow in services/saveQuota.ts.
+   * What it may and may not claim: see trialOverflow in services/saveQuota.ts.
    */
   useEffect(() => {
     if (!overflow) return;

@@ -436,7 +436,7 @@ export function ProfilePanel({ visible, onClose, reels, showAsk = true, total: t
                     Trial — {trialDaysLeft(usage.trial_ends_at)} left, then{' '}
                     {usage.after_trial.ai_limit} AI actions a day and {usage.after_trial.save_limit} saves.
                     {usage.saves.used > usage.after_trial.save_limit
-                      ? ` You have ${usage.saves.used} saves, so you’ll be over that — nothing is deleted, but new saves pause until you free up room or go Pro.`
+                      ? ` You have ${usage.saves.used} saves, so your oldest ${usage.saves.used - usage.after_trial.save_limit} will lock and new saves will pause until you make room or go Pro. Nothing is deleted.`
                       : ''}
                   </Body>
                 )}

@@ -4,7 +4,7 @@
  * @expo/fingerprint hashes package.json's scripts block. See mobile/AGENTS.md.
  */
 import assert from 'node:assert/strict';
-import { trialIntro, saveQuota } from './saveQuota.ts';
+import { quotaAlert, trialIntro, saveQuota } from './saveQuota.ts';
 
 // ── The real caps: 50 free, 500 trial/pro ────────────────────────────────────
 // FREE
@@ -101,10 +101,9 @@ assert.equal(trialOverflow({ tier: 'trial', used: 70, freeLimit: 0 }), null, 'no
 assert.doesNotMatch(trialOverflow({ tier: 'trial', used: 70, freeLimit: 50 })!.body, /Pro holds/);
 
 /**
- * ⚠️ IT MUST NOT THREATEN DELETION. Saves are never deleted — the cap gates new
- * saves only. The owner drafted copy saying older saves would be lost; that is not
- * what the app does, and shipping it would be a lie that costs a one-star review the
- * moment someone finds their reels still there.
+ * ⚠️ IT MUST NOT THREATEN DELETION, AND IT MUST MENTION THE LOCK. Saves are never
+ * deleted, so copy saying they are lost is a lie. The oldest ones do lock, so copy that
+ * leaves that out is one too.
  */
 assert.doesNotMatch(
   trialOverflow({ ...T, used: 70 })!.body,
@@ -113,6 +112,15 @@ assert.doesNotMatch(
 );
 assert.match(trialOverflow({ ...T, used: 70 })!.body, /Nothing is deleted/,
   'and it says so outright, because that is the question a warning like this raises');
+
+assert.match(trialOverflow({ ...T, used: 70 })!.body, /oldest 20 will lock/, 'the lock is said before it happens');
+
+// ── the popup tells someone over the limit what is locked ────────────────────
+assert.match(quotaAlert(saveQuota(70, 50)), /newest 50 open.*locked, not deleted.*Delete 21 /);
+assert.doesNotMatch(quotaAlert(saveQuota(70, 50)), /nothing you’ve kept is locked|still opens/);
+// At the limit, or just under it, nothing is locked and it must not say otherwise.
+for (const used of [48, 50]) assert.doesNotMatch(quotaAlert(saveQuota(used, 50)), /locked/, `${used}/50`);
+assert.match(quotaAlert(saveQuota(50, 50), ' Pro holds 500.'), /still opens\. Pro holds 500\.$/);
 
 // ── the tour's opening line quotes the server, or quotes nothing ─────────────
 const TRIAL = { tier: 'trial', limit: 10, saves: { limit: 100 }, after_trial: { save_limit: 50, ai_limit: 3 }, pro: { save_limit: 500 } };
