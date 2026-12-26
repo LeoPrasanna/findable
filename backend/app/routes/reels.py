@@ -16,7 +16,7 @@ from app.routes.models.reel import (
     ClientMetadataRequest, ImportRequest, ImportResponse, ImportCheckRequest, ImportCheckResponse,
 )
 from app.services import extractor, transcriber, summarizer
-from app.ratelimit import rate_limit
+from app.ratelimit import count_hit, rate_limit
 from app import library_lock
 from app.quota import charge_ai_action
 from app.entitlements import entitlements_for, PRO_FEATURE_DETAIL
@@ -963,6 +963,19 @@ def _resolve_thumbnail(url: str, platform: str) -> str:
     return (extractor._extract_from_page(url) or {}).get("image") or ""
 
 
+# Across all users. One phone repairs 20 a minute, so this is about 15 minutes of one
+# person scrolling an old library. A guess, not a measured limit: raise it if the logs
+# stay free of "[IG-EMBED] refused".
+THUMB_REPAIRS_PER_HOUR = 300
+_REPAIRS_RESTING = "Old pictures are taking a short break. They will carry on loading later."
+
+
+def _rest_if_instagram_refused() -> None:
+    wait = extractor.instagram_rest_left()
+    if wait:
+        raise HTTPException(status_code=429, detail=_REPAIRS_RESTING, headers={"Retry-After": str(wait)})
+
+
 @router.post("/{reel_id}/thumbnail", response_model=ReelResponse,
              dependencies=[Depends(rate_limit(30, 60, "thumb_refresh"))])
 def refresh_thumbnail(reel_id: str, user: AuthUser = Depends(get_current_user),
@@ -991,14 +1004,25 @@ def refresh_thumbnail(reel_id: str, user: AuthUser = Depends(get_current_user),
     action, and making a broken picture cost the user an allowance unit would be
     charging them for our own stale data. The per-IP burst limit is the guard —
     a grid of 24 tiles failing at once must not become 24 page fetches a second.
+
+    Every repair, for everyone, leaves from this server's one address, and saving a post
+    depends on that address being welcome. So repairs also share an hourly budget, and
+    stop altogether for a while once Instagram refuses. 429 means "later", and the app
+    stops asking; 422 means this post has no picture to give.
     """
     reel = _get_owned_reel_or_404(reel_id, user, db)
+    instagram = reel.platform == "instagram"
+    if instagram:
+        _rest_if_instagram_refused()
+        count_hit("thumb_refresh:everyone", THUMB_REPAIRS_PER_HOUR, 3600, _REPAIRS_RESTING)
     try:
         fresh = _resolve_thumbnail(reel.url, reel.platform or "")
     except Exception as e:                       # never 500 over a picture
         logger.info(f"[THUMB-REFRESH] {reel.id}: {type(e).__name__}: {e}")
         fresh = ""
     if not fresh:
+        if instagram:
+            _rest_if_instagram_refused()     # refused just now: not "private or deleted"
         raise HTTPException(
             status_code=422,
             detail="Couldn't get a new preview image for this save — the post may be private or deleted.",

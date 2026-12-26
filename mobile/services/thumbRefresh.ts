@@ -14,15 +14,21 @@ import { api } from './api';
  * The same call also repairs the other half of the bug — reels whose extraction
  * failed at save time and never had a thumbnail at all.
  *
- * ⚠️ ONE ATTEMPT PER REEL PER APP SESSION. A library grid can mount dozens of
- * broken tiles at once, and each repair is a real page fetch on the server. This
- * module is the thing standing between "a few images fix themselves" and "the
- * grid DDoSes our own backend on every scroll". Deliberately in-memory: a failed
- * repair should be retried on the next launch, when the post may be public again.
+ * ⚠️ ONE AT A TIME, ONE EVERY THREE SECONDS. Every repair is a page fetch from Instagram
+ * on our server's single address, which saving a post also depends on. This used to run
+ * three at once and DROP the rest, so a screen full of blank tiles fixed three and
+ * stopped. Now they wait their turn. A repair lasts, because services/thumbStore.ts
+ * keeps the picture on the phone once it has loaded.
  *
- * ⚠️ It also caps how many repairs run at once, so a cold-start grid does not
- * open 24 sockets. Anything over the cap simply isn't attempted this session —
- * the tile keeps its honest empty frame, which is what it showed before.
+ * ⚠️ 429 MEANS STOP, NOT RETRY. The server sends it when Instagram has refused us or the
+ * hour's budget is spent. Everything still waiting is let go and nothing is asked for a
+ * while; those tiles count as never tried, so they ask again when next drawn.
+ *
+ * ⚠️ OTHERWISE ONE ATTEMPT PER REEL PER APP SESSION. In memory on purpose: a failed
+ * repair should be tried again on the next launch, when the post may be public again.
+ *
+ * ponytail: first come, first served, so a tile scrolled past still gets its turn before
+ * the one on screen now. Put visible tiles first if the wait ever bothers anyone.
  *
  * ⚠️ DELIBERATE EXCEPTION TO "A CARD MUST NOT CALL THE API" (see ReelCard's
  * delete note). That rule exists because a card cannot honestly REPORT a
@@ -32,45 +38,70 @@ import { api } from './api';
  * a callback through three different grids to fix a picture.
  */
 
-/** Reels already attempted this session — success or failure, once either way. */
-const attempted = new Set<string>();
-/** ponytail: a plain counter, not a queue. If repairs ever need ordering or
- *  retry-after, that is the point to reach for something real. */
-let inFlight = 0;
-const MAX_CONCURRENT = 3;
-const MAX_PER_SESSION = 40;
+const GAP_MS = 3_000;
+const REST_MS = 15 * 60_000;
 
-export function canRefreshThumb(reelId: string): boolean {
-  return (
-    !!reelId &&
-    !attempted.has(reelId) &&
-    inFlight < MAX_CONCURRENT &&
-    attempted.size < MAX_PER_SESSION
-  );
-}
+/** Every repair asked for this session. A promise rather than a flag, so a tile drawn
+ *  again, or on a second screen, gets the answer instead of staying blank. */
+const repairs = new Map<string, Promise<string | null>>();
+let waiting: { id: string; done: (url: string | null) => void }[] = [];
+let working = false;
+let lastStart = 0;
+let restUntil = 0;
+/** Bumped on sign-out, so a worker still mid-wait never touches the next account. */
+let session = 0;
 
 /**
- * Ask the server for a current thumbnail URL. Resolves to the new URL, or null
- * if there isn't one (private/deleted post, offline, or we're over the caps).
+ * Ask the server for a current thumbnail URL. Resolves to the new URL, or null if there
+ * isn't one (private/deleted post, offline, or repairs are resting).
  *
  * Never rejects — a broken picture must not surface an error to the user.
  */
-export async function refreshThumb(reelId: string): Promise<string | null> {
-  if (!canRefreshThumb(reelId)) return null;
-  attempted.add(reelId);
-  inFlight++;
-  try {
-    const reel = await api.refreshThumbnail(reelId);
-    return reel.thumbnail_url || null;
-  } catch {
-    return null;
-  } finally {
-    inFlight--;
+export function refreshThumb(reelId: string): Promise<string | null> {
+  const asked = repairs.get(reelId);
+  if (asked) return asked;
+  if (!reelId || Date.now() < restUntil) return Promise.resolve(null);
+  const repair = new Promise<string | null>(done => { waiting.push({ id: reelId, done }); });
+  repairs.set(reelId, repair);
+  void work();
+  return repair;
+}
+
+async function work(): Promise<void> {
+  if (working) return;
+  working = true;
+  const mine = session;
+  while (waiting.length > 0) {
+    const early = lastStart + GAP_MS - Date.now();
+    if (early > 0) await new Promise<void>(r => { setTimeout(r, early); });
+    if (mine !== session) return;
+    const { id, done } = waiting.shift()!;
+    lastStart = Date.now();
+    try {
+      done((await api.refreshThumbnail(id)).thumbnail_url || null);
+    } catch (e: any) {
+      done(null);
+      if (mine === session && e?.status === 429) {
+        restUntil = Date.now() + REST_MS;
+        repairs.delete(id);
+        letGo();
+      }
+    }
+    if (mine !== session) return;
   }
+  working = false;
+}
+
+function letGo(): void {
+  for (const { id, done } of waiting) { repairs.delete(id); done(null); }
+  waiting = [];
 }
 
 /** Sign-out: the next account's tiles must not inherit this one's attempts. */
 export function clearThumbRefreshes(): void {
-  attempted.clear();
-  inFlight = 0;
+  session++;
+  letGo();
+  repairs.clear();
+  working = false;
+  restUntil = 0;
 }

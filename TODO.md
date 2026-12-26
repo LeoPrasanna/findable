@@ -323,13 +323,16 @@ Owner testing 1.0.12 on 2026-09-25.
   time a tile shows one a copy is saved in the app's cache folder. Nothing is stored on our
   side. Two sampled pictures were 53 KB and 201 KB, so 1,000 is very roughly 50-200 MB.
   Emptied on sign-out; the phone may also clear it when short of space.
-- [ ] 🔴 **Pictures that were ALREADY blank come back slowly.** `thumbRefresh.ts` runs 3 repairs
-  at once and does not queue the rest, so a screen full of blank tiles fixes about 3 per visit,
-  not the 40 its session cap suggests. Imported Instagram saves start blank, so this is what a
-  new importer sees. A queue is the fix, but every repair is a page fetch from Instagram on our
-  server's address, and too many at once risks a block. Decide the pace first.
-- [ ] **Check the kept pictures on a real iPhone and Android phone:** open the library, turn on
-  aeroplane mode, reopen the app. Never tested on a device.
+- [x] **Blank pictures repair in a queue, one every 3 seconds** (owner, 2026-12-26). It used to
+  fix 3 per screen and drop the rest. On the day, 218 of 246 Instagram saves were blank (198
+  expired, 20 never had one). The server stops all repairs for 15 minutes the first time
+  Instagram answers 401, 403 or 429, and allows 300 an hour across everyone. Saves ignore both.
+- [ ] **Watch the repair pace.** 3 seconds and 300 an hour are guesses, not measured limits.
+  Search the Render log for `[IG-EMBED] refused`: if it appears, slow down
+  (`THUMB_REPAIRS_PER_HOUR` in `reels.py`, `GAP_MS` in `thumbRefresh.ts`).
+- [ ] **Check the kept pictures on a real iPhone and Android phone.** Never tested on a device.
+  Scroll past a new Instagram save, then look at it again after 5+ days (from 2 Jan 2027).
+  Aeroplane mode is not a test: the list of saves itself comes from the server.
 - [ ] **Long scrolling is untested past 262 saves.** The library grid keeps every loaded tile
   mounted (`app/index.tsx`). Try 1,000 on an older Android phone.
 - [x] **Save caps are per tier: 50 free, 500 trial/pro** (owner, 2026-09-11; Pro is 1,000 now).

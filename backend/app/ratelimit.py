@@ -57,6 +57,28 @@ def _cleanup(now: float) -> None:
             _store.pop(k, None)
 
 
+def count_hit(key: str, limit: int, window: int, message: str | None = None) -> None:
+    """Record one hit on `key`, or raise 429. Call it directly for a budget everyone
+    shares, AFTER the auth checks: as a dependency it would run before them, and
+    signed-out requests could use the whole budget up."""
+    now = time.time()
+    cutoff = now - window
+    with _lock:
+        hits = [t for t in _store.get(key, []) if t > cutoff]
+        if len(hits) >= limit:
+            retry = max(1, int(window - (now - hits[0])) + 1)
+            _store[key] = hits
+            raise HTTPException(
+                status_code=429,
+                detail=message or f"You're going a bit fast — please wait {retry}s and try again.",
+                headers={"Retry-After": str(retry)},
+            )
+        hits.append(now)
+        _store[key] = hits
+        if len(_store) > 5000:
+            _cleanup(now)
+
+
 def rate_limit(limit: int, window: int, name: str, message: str | None = None):
     """Allow at most `limit` requests per `window` seconds per IP for this `name`.
 
@@ -65,22 +87,5 @@ def rate_limit(limit: int, window: int, name: str, message: str | None = None):
     dependencies on one route to combine a burst guard with a daily budget.
     """
     def dependency(request: Request) -> None:
-        ip = _client_ip(request)
-        key = f"{name}:{ip}"
-        now = time.time()
-        cutoff = now - window
-        with _lock:
-            hits = [t for t in _store.get(key, []) if t > cutoff]
-            if len(hits) >= limit:
-                retry = max(1, int(window - (now - hits[0])) + 1)
-                _store[key] = hits
-                raise HTTPException(
-                    status_code=429,
-                    detail=message or f"You're going a bit fast — please wait {retry}s and try again.",
-                    headers={"Retry-After": str(retry)},
-                )
-            hits.append(now)
-            _store[key] = hits
-            if len(_store) > 5000:
-                _cleanup(now)
+        count_hit(f"{name}:{_client_ip(request)}", limit, window, message)
     return dependency
