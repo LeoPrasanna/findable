@@ -41,7 +41,8 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
   save's link, caption, author and date are sent. No AI actions are spent: imported saves
   wait for a tap before they get a summary. You choose how many come in, newest first; the
   suggested amount leaves room for new saves (50 on Pro, 20 on trial). Posts already in the
-  library, and ones you deleted, are left out. A one-time import, not a sync.
+  library, and ones you deleted, are left out. A one-time import, not a sync. Introduced in
+  the first-login tour, the Pro page, "What you can do", the empty library and the home tips.
 - AI bullet summaries + auto tags + auto category (Claude Haiku) — grounded in the actual captions/transcript, never invented
 - Works in any language; summaries match the source
 - Auto-saved personal notes; editable category; re-summarize (capped)

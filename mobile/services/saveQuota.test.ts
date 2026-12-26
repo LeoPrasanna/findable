@@ -4,7 +4,7 @@
  * @expo/fingerprint hashes package.json's scripts block. See mobile/AGENTS.md.
  */
 import assert from 'node:assert/strict';
-import { saveQuota } from './saveQuota.ts';
+import { trialIntro, saveQuota } from './saveQuota.ts';
 
 // ── The real caps: 50 free, 500 trial/pro ────────────────────────────────────
 // FREE
@@ -113,5 +113,12 @@ assert.doesNotMatch(
 );
 assert.match(trialOverflow({ ...T, used: 70 })!.body, /Nothing is deleted/,
   'and it says so outright, because that is the question a warning like this raises');
+
+// ── the tour's opening line quotes the server, or quotes nothing ─────────────
+const TRIAL = { tier: 'trial', limit: 10, saves: { limit: 100 }, after_trial: { save_limit: 50, ai_limit: 3 }, pro: { save_limit: 500 } };
+assert.match(trialIntro(TRIAL), /100 saves and 10 AI actions.*newest 50 saves.*3 AI actions.*Pro holds 500/);
+for (const missing of [null, {}, { ...TRIAL, pro: undefined }, { ...TRIAL, tier: 'pro' }, { ...TRIAL, saves: { limit: null } }]) {
+  assert.doesNotMatch(trialIntro(missing).replace('10-day', ''), /\d|undefined|null/, 'no server numbers, no claims');
+}
 
 console.log('saveQuota: ok');

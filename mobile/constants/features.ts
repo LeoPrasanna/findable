@@ -33,6 +33,13 @@ export const FEATURES: Feature[] = themed(() => [
     detail: 'Save a tutorial, course clip or how-to. Tap "Get Action Steps" and we break it into an ordered, tickable checklist — so you actually do what the video teaches instead of just watching it.',
   },
   {
+    icon: 'download',
+    color: colors.textTertiary,
+    title: 'Bring in your Instagram saves',
+    desc: 'Import what you saved before Findable.',
+    detail: 'Instagram can send you a file of everything you’ve saved. Open Menu → Import your saves for the steps, then give Findable the file. You choose how many come in, newest first. Part of the free trial and Pro.',
+  },
+  {
     icon: 'search',
     color: colors.textTertiary,
     title: 'Find anything fast',

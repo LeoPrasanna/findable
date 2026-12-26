@@ -845,10 +845,20 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
   - [x] **Ordinary saves match by post too** (2026-12-26). They compared exact URLs, so sharing
     one Instagram post twice could make two cards and spend two AI actions. Short links can
     still slip through; duplicates made before this are left for their owner to delete.
+  - [x] **Introduced everywhere the app explains or sells a feature** (owner, 2026-12-26): tour
+    step, Pro page, "What you can do", empty library, home tip, Pro card for free users.
+    The tour also promised a trial of 500 saves and 30 AI actions a day when the server allows
+    100 and 10; it now quotes `/usage` (`trialIntro` in `services/saveQuota.ts`).
+  - [ ] 🔴 **Two more messages are wrong about the library lock.** `app/index.tsx` tells a free
+    user over the limit "nothing you've kept is locked", but all except their newest 50 are.
+    `trialOverflow` in `services/saveQuota.ts` warns that new saves pause, not that old ones lock.
+  - [ ] 🔴 **`docs/APP_STORE_LISTING.md` is out of date**: it promises a trial with "unlimited
+    saves" (it is 100). Check every claim in it before a store submission.
   - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes
     and tested only on made-up files. **Instagram: first real one read correctly on 2026-12-26**
     (7 saves, with captions, authors and original dates). YouTube and LinkedIn next. Keep the
-    exports OUTSIDE the repo: they hold personal data. Don't advertise the feature until done.
+    exports OUTSIDE the repo: they hold personal data. **The tour, Pro page, help page, home tip
+    and Pro card name only Instagram on purpose**; add each app there once its file has worked.
   - [ ] 👤 **Check the button labels on real screens.** Instagram's opening steps came from the
     owner's phone and LinkedIn's from its help page (except "Download larger data archive").
     TikTok, Facebook and Threads are the least certain. Text is in `mobile/services/importGuides.ts`.

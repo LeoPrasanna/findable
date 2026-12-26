@@ -142,3 +142,26 @@ export function trialOverflow(opts: {
       + `under ${opts.freeLimit}.${pro}`,
   };
 }
+
+/**
+ * The first-run tour's opening paragraph.
+ *
+ * ⚠️ EVERY LIMIT IS THE SERVER'S OR IS LEFT OUT. It was written by hand and promised
+ * new users 500 saves and 30 AI actions a day while the server allowed 100 and 10
+ * (found 2026-12-26). "Newest" is deliberate too: past the free limit, older saves are
+ * locked, not deleted (backend/app/library_lock.py).
+ */
+export function trialIntro(u: {
+  tier?: string;
+  limit?: number;
+  saves?: { limit: number | null };
+  after_trial?: { save_limit: number; ai_limit: number };
+  pro?: { save_limit: number };
+} | null): string {
+  if (u?.tier !== 'trial' || !u.saves?.limit || !u.limit || !u.after_trial || !u.pro) {
+    return 'You start with a 10-day trial of everything, no card needed. After that you can stay on the free plan or go Pro. Nothing you saved is deleted.';
+  }
+  return `You start with a 10-day trial of everything: ${u.saves.limit} saves and ${u.limit} AI actions a day, no card needed. `
+    + `After that, the free plan keeps your newest ${u.after_trial.save_limit} saves open, with ${u.after_trial.ai_limit} AI actions a day. `
+    + `Nothing is deleted. Pro holds ${u.pro.save_limit}.`;
+}

@@ -8,6 +8,8 @@ import { Icon } from './Icon';
 import { colors, spacing, font, tracking, typeface, motion, themed } from '../constants/theme';
 import { useAuth } from '../contexts/AuthContext';
 import { getCachedUsage, onUsage } from '../services/usageCache';
+import { trialIntro } from '../services/saveQuota';
+import type { Usage } from '../services/api';
 
 const ONBOARDING_KEY = '@savehere:onboarding:v1';
 const { width: SCREEN_W } = Dimensions.get('window');
@@ -23,12 +25,13 @@ const { width: SCREEN_W } = Dimensions.get('window');
  * this system cannot have), and the CTA is square rather than a white pill.
  */
 
-type Figure = 'grid' | 'ask' | 'plan' | 'steps' | 'check' | 'share' | 'save';
+type Figure = 'grid' | 'ask' | 'plan' | 'steps' | 'check' | 'share' | 'import' | 'save';
 
 interface Step {
   eyebrow: string;
   title: string;
-  description: string;
+  /** A function when it quotes limits, so the numbers are the server's. */
+  description: string | ((usage: Usage | null) => string);
   figure: Figure;
 }
 
@@ -36,8 +39,7 @@ const STEPS: Step[] = [
   {
     eyebrow: 'Welcome',
     title: 'A contact sheet\nfor everything you save.',
-    description:
-      'You start with a 10-day full trial — 500 saves and 30 AI actions a day, no card needed. After that you keep everything you saved, with 50 saves and 3 AI actions a day. Pro restores the full 500.',
+    description: trialIntro,
     figure: 'grid',
   },
   {
@@ -84,6 +86,15 @@ const STEPS: Step[] = [
     figure: 'share',
   },
   {
+    // Told on day one because the file takes time to arrive and the trial is short.
+    // ⚠️ Names only Instagram: the one export tried with a real file so far.
+    eyebrow: 'Already saved',
+    title: 'Bring in your\nInstagram saves.',
+    description:
+      'Instagram can send you a file of everything you’ve saved, and Findable reads it in. The file can take a while to arrive, so ask for it early. The steps are in Menu → Import your saves.',
+    figure: 'import',
+  },
+  {
     eyebrow: 'Ready',
     title: 'Save your first link.',
     description:
@@ -126,6 +137,7 @@ const FIGURE_ICON: Record<Figure, string> = {
   steps: 'restaurant',  // "Get Recipe" on the reel screen
   check: 'checkbox',    // Slate tab
   share: 'send',        // the system share sheet's own verb
+  import: 'download',   // the file they download, then hand over
   save: 'add',          // Save tab / centre FAB
 };
 
@@ -183,8 +195,9 @@ export function OnboardingModal() {
    * deleted account (see backend/app/routes/account.py). The seen-flag is still
    * stamped below, so the tour can never resurface for them later either.
    */
-  const [returning, setReturning] = useState(() => getCachedUsage()?.returning === true);
-  useEffect(() => onUsage(u => setReturning(u.returning === true)), []);
+  const [usage, setUsage] = useState(getCachedUsage);
+  useEffect(() => onUsage(setUsage), []);
+  const returning = usage?.returning === true;
 
   /**
    * ⚠️ `returning` is in the deps because it can arrive AFTER mount — this
@@ -255,7 +268,9 @@ export function OnboardingModal() {
 
         <Animated.View style={[styles.page, { transform: [{ translateX: slideX }] }]}>
           <Text style={styles.title}>{current.title}</Text>
-          <Body style={styles.desc}>{current.description}</Body>
+          <Body style={styles.desc}>
+            {typeof current.description === 'function' ? current.description(usage) : current.description}
+          </Body>
           <StepFigure kind={current.figure} />
         </Animated.View>
 
