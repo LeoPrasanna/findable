@@ -10,6 +10,7 @@ import { refreshUsage, clearUsage } from '../services/usageCache';
 import { clearLibraryEdits } from '../services/libraryEdits';
 import { clearLibraryIndex } from '../services/libraryIndex';
 import { clearThumbRefreshes } from '../services/thumbRefresh';
+import { clearThumbs } from '../services/thumbStore';
 import { ensureShareKey, clearShareKey } from '../services/shareKey';
 
 /**
@@ -158,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // ability to keep saving into their account silently from the share sheet.
       if (event === 'SIGNED_OUT') {
         clearUsage(); clearLibraryEdits(); clearShareKey(); clearLibraryIndex();
-        clearThumbRefreshes();
+        clearThumbRefreshes(); clearThumbs();
         // Same reason as the rest of this list: the next account on this device
         // must not inherit the last one's purchase identity.
         billing.forget();

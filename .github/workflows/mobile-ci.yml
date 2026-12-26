@@ -77,3 +77,4 @@ jobs:
           node --experimental-strip-types --no-warnings services/promoSlot.test.ts
           node --experimental-strip-types --no-warnings services/billingPlans.test.ts
           node --experimental-strip-types --no-warnings services/importParse.test.ts
+          node --experimental-strip-types --no-warnings services/thumbStore.test.ts
