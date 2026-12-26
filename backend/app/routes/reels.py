@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+import hashlib
 import uuid
 import re
 import threading
@@ -9,10 +10,10 @@ from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 from app.config import settings
-from app.database import get_db, SessionLocal, ReelDB, ExtractionCacheDB, TaskDB, WorkoutExerciseDB, TodoDB
+from app.database import get_db, SessionLocal, ReelDB, ExtractionCacheDB, TaskDB, WorkoutExerciseDB, TodoDB, DeletedSaveDB
 from app.routes.models.reel import (
     ReelSaveRequest, ReelNotesRequest, ReelCategoryRequest, ReelResponse, ReelListResponse,
-    ClientMetadataRequest, ImportRequest, ImportResponse,
+    ClientMetadataRequest, ImportRequest, ImportResponse, ImportCheckRequest, ImportCheckResponse,
 )
 from app.services import extractor, transcriber, summarizer
 from app.ratelimit import rate_limit
@@ -499,6 +500,74 @@ def share_save_reel(body: ReelSaveRequest,
 _PLATFORM_LABEL = {"youtube": "YouTube", "tiktok": "TikTok", "linkedin": "LinkedIn"}
 
 
+# Spaces the suggested import size leaves for new saves (owner, 2026-12-26). An import
+# that fills the library makes the very next share bounce.
+_IMPORT_KEEP_FREE = {"pro": 50, "trial": 20}
+
+
+def _post_hash(url: str) -> str:
+    return hashlib.sha256(extractor.post_key(url).encode("utf-8")).hexdigest()
+
+
+def _import_entitlements(user: AuthUser, db: Session):
+    ent = entitlements_for(user, db)
+    if not ent.can_import:
+        raise HTTPException(status_code=403, detail=PRO_FEATURE_DETAIL.format(feature="Import Your Saves"))
+    return ent
+
+
+def _import_room(ent, user: AuthUser, db: Session) -> int | None:
+    """Spaces left in the library, or None when the plan has no cap."""
+    if ent.save_limit is None:
+        return None
+    return max(0, ent.save_limit - db.query(ReelDB).filter(ReelDB.user_id == user.id).count())
+
+
+def _sort_import(urls: list[str], user: AuthUser, db: Session):
+    """Split links into the new ones and why the rest are left out.
+
+    Returns ([(position, clean url, platform)], already_saved, unsupported, deleted_before).
+    `detect_platform` is the SSRF boundary: these URLs get fetched later, on tap.
+    """
+    # The whole library, not an IN(): matching is by post, and the save cap keeps it small.
+    seen = {extractor.post_key(u) for (u,) in db.query(ReelDB.url).filter(ReelDB.user_id == user.id)}
+    gone = {h for (h,) in db.query(DeletedSaveDB.post_hash).filter(DeletedSaveDB.user_id == user.id)}
+    fresh, already, unsupported, deleted = [], 0, 0, 0
+    for n, raw in enumerate(urls):
+        try:
+            url = extractor.normalize_url(raw)
+            platform = extractor.detect_platform(url)
+        except ValueError:
+            platform = "unknown"
+        if platform == "unknown":
+            unsupported += 1
+            continue
+        key = extractor.post_key(url)
+        if key in seen:                      # in the library, or twice in this file
+            already += 1
+            continue
+        seen.add(key)
+        if _post_hash(url) in gone:
+            deleted += 1
+        else:
+            fresh.append((n, url, platform))
+    return fresh, already, unsupported, deleted
+
+
+@router.post("/import/check", response_model=ImportCheckResponse,
+             dependencies=[Depends(rate_limit(30, 60, "import"))])
+def check_import(body: ImportCheckRequest, user: AuthUser = Depends(get_current_user),
+                 db: Session = Depends(get_db)):
+    """What importing these links would do. Changes nothing."""
+    ent = _import_entitlements(user, db)
+    fresh, already, unsupported, deleted = _sort_import(body.urls, user, db)
+    return ImportCheckResponse(
+        fresh=[n for n, _, _ in fresh], already_saved=already, unsupported=unsupported,
+        deleted_before=deleted, room=_import_room(ent, user, db), limit=ent.save_limit,
+        keep_free=_IMPORT_KEEP_FREE.get(ent.tier, 0),
+    )
+
+
 @router.post("/import", response_model=ImportResponse,
              dependencies=[Depends(rate_limit(30, 60, "import"))])
 def import_reels(body: ImportRequest, user: AuthUser = Depends(get_current_user),
@@ -516,42 +585,22 @@ def import_reels(body: ImportRequest, user: AuthUser = Depends(get_current_user)
     an import that died halfway is finished by running it again. Each batch is one
     commit, so there is no half-written batch.
     """
-    ent = entitlements_for(user, db)
-    if not ent.can_import:
-        raise HTTPException(status_code=403, detail=PRO_FEATURE_DETAIL.format(feature="Import Your Saves"))
-
-    # `detect_platform` is the SSRF boundary: these URLs get fetched later, on tap.
-    wanted, unsupported = {}, 0
-    for item in body.items:
-        try:
-            url = extractor.normalize_url(item.url)
-            platform = extractor.detect_platform(url)
-        except ValueError:
-            platform = "unknown"
-        if platform == "unknown":
-            unsupported += 1
-        else:
-            wanted.setdefault(url, (platform, item))
-
-    have = {u for (u,) in db.query(ReelDB.url)
-            .filter(ReelDB.user_id == user.id, ReelDB.url.in_(list(wanted)))}
-    fresh = [(u, p, i) for u, (p, i) in wanted.items() if u not in have]
-
-    room = len(fresh)
-    if ent.save_limit is not None:
-        used = db.query(ReelDB).filter(ReelDB.user_id == user.id).count()
-        room = max(0, ent.save_limit - used)
+    ent = _import_entitlements(user, db)
+    fresh, already, unsupported, deleted = _sort_import([i.url for i in body.items], user, db)
+    room = _import_room(ent, user, db)
+    room = len(fresh) if room is None else room
 
     now = datetime.utcnow()
-    for n, (url, platform, item) in enumerate(fresh[:room]):
+    for n, (at, url, platform) in enumerate(fresh[:room]):
+        item = body.items[at]
         text = (item.text or "").strip()
         title = extractor.clean_title_text(text)[:300]
         if _weak_title(title):
             kind = "Video" if platform in ("youtube", "tiktok") else "Reel" if "/reel" in url.lower() else "Post"
             title = f"{_PLATFORM_LABEL.get(platform, platform.capitalize())} {kind}"
         # The ORIGINAL save date, so an import slots into history instead of burying
-        # what was saved here, and so the library lock closes imports first. A date
-        # we can't trust becomes "now", stepped back to keep the file's own order.
+        # what was saved here, and the library lock closes the oldest saves first. A
+        # date we can't trust becomes "now", stepped back to keep the file's own order.
         saved = item.saved_at
         if saved is not None and saved.tzinfo:
             saved = saved.astimezone(timezone.utc).replace(tzinfo=None)
@@ -570,7 +619,7 @@ def import_reels(body: ImportRequest, user: AuthUser = Depends(get_current_user)
     logger.info(f"[IMPORT] user={user.id} imported={done} of {len(body.items)}")
     return ImportResponse(
         imported=done, no_room=len(fresh) - done, unsupported=unsupported,
-        already_saved=len(body.items) - unsupported - len(fresh),
+        already_saved=already, deleted_before=deleted,
     )
 
 
@@ -977,6 +1026,9 @@ def delete_reel(reel_id: str, user: AuthUser = Depends(get_current_user), db: Se
     (db.query(TodoDB)
        .filter(TodoDB.reel_id == reel.id)
        .update({TodoDB.reel_id: None}, synchronize_session=False))
+    # So importing the same export again doesn't bring it back. Sharing or pasting the
+    # link still works: only an import looks here.
+    db.merge(DeletedSaveDB(user_id=user.id, post_hash=_post_hash(reel.url)))
     db.delete(reel)
     db.commit()
     return {"message": "Deleted"}

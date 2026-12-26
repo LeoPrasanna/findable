@@ -179,3 +179,17 @@ export function readExport(bytes: Uint8Array): ParsedExport {
   })).sort((a, b) => (b.saved_at ?? 0) - (a.saved_at ?? 0));
   return { items, counts };
 }
+
+/** How many saves to offer, smallest first, and which one to suggest.
+ *  `best` leaves `keepFree` spaces, so the next reel they share still fits. */
+export function importChoices(fresh: number, room: number | null, keepFree: number) {
+  const space = room ?? Infinity;
+  const most = Math.min(fresh, space);
+  const best = Math.max(0, Math.min(most, space - keepFree));
+  // Smaller steps when space is tight, or the only offer would be to fill the library.
+  const steps = most > 50 ? [50, 100] : best < most ? [10, 25] : [];
+  const options = [...new Set([...steps, best, most])]
+    .filter(n => n > 0 && n <= most).sort((a, b) => a - b);
+  // Too little room to keep any free: suggest the smallest amount instead.
+  return { options, best: best || options[0] || 0 };
+}

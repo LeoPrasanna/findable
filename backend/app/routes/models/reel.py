@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
 
 class ReelSaveRequest(BaseModel):
@@ -51,6 +51,23 @@ class ImportResponse(BaseModel):
     already_saved: int
     unsupported: int
     no_room: int
+    deleted_before: int = 0
+
+
+class ImportCheckRequest(BaseModel):
+    # Newest first. Far above any plan's cap, so older ones could never fit anyway.
+    urls: list[Annotated[str, Field(max_length=2048)]] = Field(min_length=1, max_length=5000)
+
+
+class ImportCheckResponse(BaseModel):
+    """What an import WOULD do, so the user can choose how many before anything is added."""
+    fresh: list[int]                    # positions in `urls` that are new to this library
+    already_saved: int
+    unsupported: int
+    deleted_before: int
+    room: Optional[int] = None          # spaces left; None = no cap
+    limit: Optional[int] = None
+    keep_free: int = 0                  # spaces the suggested amount leaves for new saves
 
 
 class ReelNotesRequest(BaseModel):

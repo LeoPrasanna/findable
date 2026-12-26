@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { strToU8, zipSync } from 'fflate';
-import { parseDate, readExport } from './importParse.ts';
+import { importChoices, parseDate, readExport } from './importParse.ts';
 
 const zip = (files: Record<string, unknown>) => zipSync(Object.fromEntries(
   Object.entries(files).map(([k, v]) => [k, strToU8(typeof v === 'string' ? v : JSON.stringify(v))])));
@@ -82,5 +82,16 @@ for (const bad of ['https://instagram.com.evil.example/p/A/', 'https://evil.exam
 assert.equal(parseDate('12/25/26'), Date.UTC(2026, 11, 25) / 1000);      // can't be day-first, so it isn't
 assert.equal(parseDate('5/1/24, 12:05 AM'), Date.UTC(2024, 0, 5, 0, 5) / 1000);
 assert.equal(parseDate('soon'), undefined);
+
+// ── How many to offer: never more than fits, and the suggestion leaves space for new saves.
+assert.deepEqual(importChoices(800, 246, 50), { options: [50, 100, 196, 246], best: 196 });
+assert.deepEqual(importChoices(30, 246, 50), { options: [30], best: 30 });       // it all fits: nothing to choose
+assert.deepEqual(importChoices(230, 246, 50), { options: [50, 100, 196, 230], best: 196 });
+assert.deepEqual(importChoices(400, 15, 20), { options: [10, 15], best: 10 });
+assert.deepEqual(importChoices(400, 50, 50), { options: [10, 25, 50], best: 10 });
+assert.deepEqual(importChoices(400, 3, 50), { options: [3], best: 3 });
+assert.deepEqual(importChoices(400, 0, 50), { options: [], best: 0 });
+assert.deepEqual(importChoices(0, 246, 50), { options: [], best: 0 });
+assert.deepEqual(importChoices(300, null, 50), { options: [50, 100, 300], best: 300 });
 
 console.log('importParse: ok');

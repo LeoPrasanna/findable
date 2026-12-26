@@ -6,7 +6,7 @@ import logging
 from datetime import datetime, timedelta
 
 from app.config import settings
-from app.database import get_db, ReelDB, TaskDB, WorkoutExerciseDB, ProfileDB, AiActionLogDB, TodoDB
+from app.database import get_db, ReelDB, TaskDB, WorkoutExerciseDB, ProfileDB, AiActionLogDB, TodoDB, DeletedSaveDB
 from app.auth import get_current_user, AuthUser
 from app.quota import usage_today, quota_subject, _utc_today
 from app.entitlements import entitlements_for
@@ -270,6 +270,7 @@ def delete_account(user: AuthUser = Depends(get_current_user), db: Session = Dep
     # stable identity that already protects the trial clock, so preserving these
     # rows is what actually closes the hole. Do not add them to this wipe.
     db.query(AiActionLogDB).filter(AiActionLogDB.user_id == user_id).delete(synchronize_session=False)
+    db.query(DeletedSaveDB).filter(DeletedSaveDB.user_id == user_id).delete(synchronize_session=False)
     # Profile (trial clock) goes with the account. trial_grants stays: it holds
     # only a hash of the normalized email and exists precisely so that deleting
     # the account can't mint a fresh trial (fraud-prevention, no readable PII).

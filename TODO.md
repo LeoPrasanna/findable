@@ -6,7 +6,7 @@ condensed on 2026-09-07, it was moved.
 
 **Current state:** backend live at `https://savehere-api-staging.onrender.com`
 (Render free tier, CI-gated auto-deploy from `develop`, `savehere-dev` Supabase +
-Postgres). **391 backend tests pass.** Prod is deliberately not deployed — its
+Postgres). **396 backend tests pass.** Prod is deliberately not deployed — its
 service is commented out in `render.yaml`.
 
 | Legend | |
@@ -836,6 +836,15 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
   six swipeable guides, on-device parsing, `POST /api/reels/import`. JS + backend only; both
   installed builds' fingerprints are unchanged, so it can ship OTA. ⚠️ **Backend first**: an
   app updated before the endpoint is live shows an import that fails. What's left:
+  - [x] **Choosing how many, and not filling the library** (owner, 2026-12-26): amounts to pick
+    from with a suggestion that leaves 50 (Pro) / 20 (trial) free, a check before anything is
+    added, deleted saves staying deleted (`deleted_saves`, hashes only), and matching by POST
+    not URL (`extractor.post_key`). The last one was a live bug: Instagram shares carry a
+    tracking parameter with a random name, so an import would have doubled most libraries.
+    Deletions from before this shipped are not remembered.
+  - [ ] **Ordinary saves still dedupe by exact URL**, so sharing one Instagram post twice can
+    make two cards and spend two AI actions. Seen twice in the owner's 254 saves. Fix is to use
+    `extractor.post_key` in the save path too.
   - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes
     and tested only on made-up files. Instagram, YouTube and LinkedIn first. Keep the exports
     OUTSIDE the repo: they hold personal data. Don't advertise the feature until this is done.
