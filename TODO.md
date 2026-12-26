@@ -48,16 +48,41 @@ because a pause is reversible. A deletion would not have been.
 
 ---
 
-## ▶ OTA CHANNEL — current runtimes (updated 2026-10-09)
+## ▶ NEW ICON + OPENING (2026-12-26) — needs a look on real phones
 
-Builds fired 2026-10-07 from `4f73d74` (#131, RevenueCat). **Both runtimes moved again**,
-because `react-native-purchases` is a native module. An update published from `develop`
-reaches only these two builds, and a mismatched update does not warn.
+Icon 58 ("Steps": a bookmark with cards stepping back either side) replaces the ember
+bookmark everywhere: iPhone, Android round, Android tinted, favicon, native splash (now
+with its own dark drawing, 125pt wide instead of 47). `components/Opening.tsx` plays the
+same cards for 1.8 seconds over the app on a cold start (was 1; the owner found it too fast).
+
+- [ ] 👤 🔴 **Trademark check on the icon before a public launch.** 33 rival App Store icons
+  were compared by eye and none match, but several use a bookmark. That is not a legal check.
+- [ ] 👤 **Look at it on both phones**: the hand-over from the still splash to the moving one
+  (should be invisible), light and dark, Reduce Motion (should hold still and fade), and
+  Android themed icons (the old file was a solid square there, the new one is see-through).
+- [ ] 👤 **Try the + screen on an iPhone.** The box only pastes now, with no keyboard. Copy a link
+  from Instagram, YouTube and Safari in turn: each should land, after one "Allow Paste" question.
+- [ ] **If the opening needs tuning, that is an OTA.** Timing and motion live in
+  `components/openingDeck.ts`. Only the still splash and the icon itself need a build.
+- Sound in the opening was considered and turned down (2026-12-26): it would play on every
+  open and can interrupt whatever the person is listening to. Sound belongs in the reel.
+
+---
+
+## ▶ OTA CHANNEL — current runtimes (updated 2026-12-26)
+
+Builds fired 2026-12-26 from `40d814c` (#154, new icon). **Both runtimes moved**, because the
+icon and splash are native. An update published from this code reaches only these two builds,
+and a mismatched update does not warn.
 
 | Platform | Runtime | Build | Previous |
 |---|---|---|---|
-| iOS | `a341cf3cd345fae578dff966680f913867d5d272` | 1.0.14 (submitted 2026-10-09) | `01741a6e…` (1.0.13) |
-| Android | `7bc09f03530ecf95866038dea56d20c9ee15a095` | build 15 (versionCode 15) | `7bc363b6…` (build 14) |
+| iOS | `a5b161650cc35b7fa14794b6ba27a67da6894e58` | 1.0.15 (accepted by Apple 2026-12-26) | `a341cf3c…` (1.0.14) |
+| Android | `092810b0d358fa0f18526bbe5188290fd91b1793` | build 16 (versionCode 16) | `7bc09f03…` (build 15) |
+
+⚠️ **These two match only with LF line endings; 1.0.14 and build 15 matched with CRLF.**
+`mobile/.gitattributes` now pins the hashed files to LF. Without it, the same commit on this
+machine fingerprints as neither build.
 
 ### ⚠️ A BACKPORT CAN REACH AN OLDER BUILD, AND IT IS NOT A HACK
 

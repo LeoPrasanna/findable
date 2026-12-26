@@ -1,8 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import {
-  View, Text, TextInput, StyleSheet, Animated,
-  KeyboardAvoidingView, Platform, ScrollView,
-} from 'react-native';
+import { View, Text, StyleSheet, Animated, Platform, ScrollView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
@@ -72,7 +69,6 @@ export default function SaveScreen() {
   const [stepIdx, setStepIdx] = useState(0);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [focused, setFocused] = useState(false);
   // null = don't know yet (or the check failed). Only a hard 0 shows the notice,
   // so a slow or broken usage call never invents a limit the user isn't at.
   const [aiRemaining, setAiRemaining] = useState<number | null>(
@@ -101,36 +97,29 @@ export default function SaveScreen() {
     return () => { alive = false; };
   }, []);
 
-  const inputRef = useRef<TextInput>(null);
-
   /**
-   * TAPPING THE EMPTY FIELD PASTES (owner, 2026-08-12).
+   * TAPPING THE BOX PASTES, AND THAT IS ALL IT DOES (owner, 2026-12-26). It used to open
+   * the keyboard when no link was copied; nobody types a reel's address by hand.
    *
-   * This used to be a separate "Paste copied link" button under the box, which
-   * nobody reads — the field is the thing that looks like where a link goes, so
-   * the field is what people tap. Now the empty field IS the paste target and
-   * says so in its own placeholder.
-   *
-   * It degrades to plain typing rather than trapping you: no URL on the
-   * clipboard just focuses the input and opens the keyboard, so the box still
-   * behaves like a box. The clipboard is only ever read inside this tap — a
-   * real user gesture — so iOS raises no paste-permission prompt on open.
+   * So the box can no longer be a dead end in silence: with nothing to paste it says so.
+   * Apps often copy "Look at this <link>", so the link is picked out of the text. The
+   * clipboard is only read inside this tap, so iOS asks for nothing when the screen opens.
    */
-  const tapField = async () => {
+  const paste = async () => {
+    let text: string | null = null;
     try {
-      const text = (await Clipboard.getStringAsync())?.trim();
-      if (text && /^https?:\/\/\S+$/i.test(text)) {
-        setUrl(text);
-        setError('');
-        haptics.success();
-        return;
-      }
-    } catch {
-      // Clipboard unreadable (permission denied, web without focus) — fall
-      // through to typing rather than showing an error for a tap the user may
-      // have meant as "let me type here".
-    }
-    inputRef.current?.focus();
+      // iPhone keeps a copied web address apart from copied text, and `getString` misses it.
+      // Asking which it is costs no prompt; reading does, so read only once.
+      text = Platform.OS === 'ios' && await Clipboard.hasUrlAsync()
+        ? await Clipboard.getUrlAsync()
+        : await Clipboard.getStringAsync();
+    } catch { /* not readable: the message below covers it */ }
+    const link = text?.match(/https?:\/\/\S+/i)?.[0];
+    if (link) { setUrl(link); setError(''); haptics.success(); return; }
+    haptics.error();
+    setError(Platform.OS === 'ios'
+      ? 'No link to paste. Copy one, then tap the box and choose Allow Paste.'
+      : 'No link to paste. Copy one, then tap the box.');
   };
 
   // The one running animation on this screen: the active step's label breathes.
@@ -158,7 +147,7 @@ export default function SaveScreen() {
 
   const handleSave = async () => {
     const trimmed = url.trim();
-    if (!trimmed) { setError('Paste a URL first.'); return; }
+    if (!trimmed) { setError('Paste a link first.'); return; }
     setLoading(true); setError(''); startStepTimers();
     try {
       // Kick the device-side metadata fetch off FIRST but don't await it here —
@@ -192,52 +181,27 @@ export default function SaveScreen() {
   };
 
   return (
-    /* behavior="padding" on Android too — see the note in LoginScreen.tsx:
-       edge-to-edge windows (Expo SDK 54+) never resize for the keyboard. */
-    <KeyboardAvoidingView style={styles.container} behavior="padding">
-      <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.inner} showsVerticalScrollIndicator={false}>
         <Label wide>New save</Label>
         <Title style={styles.title}>Paste a link.</Title>
         <Label style={styles.hint}>YouTube · Instagram · TikTok · Threads · LinkedIn</Label>
 
-        {/* Underlined field — the system defines inputs with the same 1px seam
-            it uses for every other boundary. */}
-        <View style={[styles.field, loading && styles.fieldOff]}>
-          <TextInput
-            ref={inputRef}
-            style={styles.input}
-            /* The placeholder is the instruction now — the old "https://…" told
-               you the format nobody types by hand, not the action. */
-            placeholder="Tap to paste the copied link"
-            placeholderTextColor={colors.textTertiary}
-            value={url}
-            onChangeText={t => { setUrl(t); setError(''); }}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            multiline
-            editable={!loading}
-          />
-          {/* Transparent hit layer over the EMPTY field only. Deliberately not
-              wired to the input's own onFocus: that would inject the clipboard
-              at you every time you tried to type, which is the kind of helpful
-              that becomes a fight. Once there is text the layer is gone and the
-              field is an ordinary editable field again. */}
-          {!loading && !url && (
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              onPress={tapField}
-              accessibilityRole="button"
-              accessibilityLabel="Tap to paste the copied link"
-            />
-          )}
-          <View style={[styles.fieldRule, focused && styles.fieldRuleOn]} />
-        </View>
+        {/* Looks like a field, and is a button: see `paste`. */}
+        <Pressable
+          style={[styles.field, loading && styles.fieldOff]}
+          onPress={paste}
+          disabled={loading}
+          accessibilityRole="button"
+          accessibilityLabel={url ? `${url}. Tap to paste another link` : 'Tap to paste the copied link'}
+        >
+          <Text style={[styles.input, !url && styles.inputEmpty]} numberOfLines={3}>
+            {url || 'Tap to paste the copied link'}
+          </Text>
+          <View style={[styles.fieldRule, !!url && styles.fieldRuleOn]} />
+        </Pressable>
 
-        {/* Clearing is its own control — with tap-to-paste owning the empty
-            field, there has to be a way back to empty that isn't backspace. */}
+        {/* The only way back to empty. */}
         {!loading && !!url && (
           <Pressable style={styles.paste} onPress={() => { haptics.tap(); setUrl(''); setError(''); }}>
             <Icon name="close" size={14} color={colors.textSecondary} />
@@ -342,7 +306,7 @@ export default function SaveScreen() {
           />
         )}
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -361,8 +325,8 @@ const styles = themed(() => StyleSheet.create({
     fontSize: font.lg,
     paddingVertical: spacing.sm,
     minHeight: 56,
-    textAlignVertical: 'top',
   },
+  inputEmpty: { color: colors.textTertiary },
   fieldRule: { height: 1, backgroundColor: colors.ghostLine },
   fieldRuleOn: { backgroundColor: colors.textPrimary },
 
