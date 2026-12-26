@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Modal, Dimensions, Animated } from 'react-native';
+import { View, Text, StyleSheet, Modal, Animated, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Pressable } from './Pressable';
-import { Label, Body, Rule, Rail, FilledButton } from './kit';
-import { Icon } from './Icon';
+import { Label, Body, Rail, FilledButton } from './kit';
+import { IMPORT_NAMES, PICTURE, SCENES, WelcomePicture } from './WelcomePictures';
 import { colors, spacing, font, tracking, typeface, motion, themed } from '../constants/theme';
 import { useAuth } from '../contexts/AuthContext';
 import { getCachedUsage, onUsage } from '../services/usageCache';
@@ -12,63 +11,54 @@ import { trialIntro } from '../services/saveQuota';
 import type { Usage } from '../services/api';
 
 const ONBOARDING_KEY = '@savehere:onboarding:v1';
-const { width: SCREEN_W } = Dimensions.get('window');
 
 /**
- * First-run tour, full-bleed on the canvas.
+ * First-run tour, full-bleed on the canvas: eight pages, each a moving picture, a title and
+ * a line or two (owner, 2026-12-26). The pictures are in WelcomePictures.tsx.
  *
- * Structure follows the brief's reference: title, a short paragraph, one square
- * hero, a progress indicator, and a persistent CTA pinned at the bottom. What
- * differs is everything about the execution — the hero is a monochrome
- * geometric figure rather than a photograph, the progress is a numbered rail
- * rather than dots (whose active dot is that app's only spot of colour, which
- * this system cannot have), and the CTA is square rather than a white pill.
+ * It used to be a still icon and a paragraph per page. Next works at any moment, so nobody
+ * has to wait for a picture to finish.
  */
-
-type Figure = 'grid' | 'ask' | 'plan' | 'steps' | 'check' | 'share' | 'import' | 'save';
-
 interface Step {
   eyebrow: string;
   title: string;
-  /** A function when it quotes limits, so the numbers are the server's. */
-  description: string | ((usage: Usage | null) => string);
-  figure: Figure;
+  description: string;
+  /** Small print, from the server's numbers. */
+  fine?: (usage: Usage | null) => string;
+  scene: keyof typeof SCENES;
 }
 
 const STEPS: Step[] = [
   {
     eyebrow: 'Welcome',
-    title: 'A contact sheet\nfor everything you save.',
-    description: trialIntro,
-    figure: 'grid',
+    title: 'Everything you save,\nin one place.',
+    description: 'Reels, shorts and posts, sorted for you.',
+    fine: trialIntro,
+    scene: 'sorts',
   },
   {
     eyebrow: 'Ask',
-    title: 'Ask your own library.',
-    description:
-      'Ask in plain words — "what was that high-protein recipe?" — and get an answer built only from what you saved, with the sources it used. No generic web results.',
-    figure: 'ask',
+    title: 'Ask your\nown library.',
+    description: 'Use plain words. Answers come only from what you saved.',
+    scene: 'ask',
   },
   {
     eyebrow: 'Workouts',
     title: 'Turn a gym reel\ninto a real plan.',
-    description:
-      'Save any fitness video and tap Build Workout. Exercises, sets, reps and rest times become a hands-free session with countdown timers.',
-    figure: 'plan',
+    description: 'Tap Build Workout for the moves, the sets and a rest timer.',
+    scene: 'workout',
   },
   {
     eyebrow: 'Recipes',
     title: 'Cook along,\nstep by step.',
-    description:
-      'Save a cooking video and tap Get Recipe. Ingredients and numbered steps you can tick off as you go. Edit anything, any time.',
-    figure: 'steps',
+    description: 'Tap Get Recipe for ingredients and steps.',
+    scene: 'recipe',
   },
   {
     eyebrow: 'Study',
     title: 'Do the thing,\nnot just watch it.',
-    description:
-      'Save a tutorial or lesson and turn it into an actionable checklist — so what the video teaches actually gets done.',
-    figure: 'check',
+    description: 'Tap Get Action Steps to turn a lesson into a checklist.',
+    scene: 'study',
   },
   {
     /**
@@ -80,95 +70,37 @@ const STEPS: Step[] = [
      * by accident it reads as a share that failed.
      */
     eyebrow: 'Sharing',
-    title: 'Share to Findable\nwithout leaving the app.',
-    description:
-      'Hit Share in Instagram, YouTube, Threads or LinkedIn and pick Findable. The save happens in the background — you stay exactly where you were, and it’s waiting in your library.',
-    figure: 'share',
+    title: 'Share to Findable,\nstay where you are.',
+    description: 'Pick Findable in the share menu. It saves in the background.',
+    scene: 'share',
   },
   {
     // Told on day one because the file takes time to arrive and the trial is short.
-    // ⚠️ Names only Instagram: the one export tried with a real file so far.
+    // ⚠️ Which apps it names is IMPORTS in WelcomePictures.tsx, with the rule for that list.
     eyebrow: 'Already saved',
-    title: 'Bring in your\nInstagram saves.',
-    description:
-      'Instagram can send you a file of everything you’ve saved, and Findable reads it in. The file can take a while to arrive, so ask for it early. The steps are in Menu → Import your saves.',
-    figure: 'import',
+    title: 'Bring in what you\nalready saved.',
+    description: `From ${IMPORT_NAMES}. The steps are in Menu, then Import your saves.`,
+    scene: 'import',
   },
   {
     eyebrow: 'Ready',
-    title: 'Save your first link.',
-    description:
-      'Tap + to save from YouTube, Instagram, TikTok, Threads or LinkedIn. The summary and tags appear on their own.',
-    figure: 'save',
+    title: 'Save your\nfirst link.',
+    description: 'Tap + and paste. The summary and tags appear on their own.',
+    scene: 'first',
   },
 ];
-
-/**
- * The hero slot.
- *
- * ⚠️ REWRITTEN 2026-08-10. This used to hold six ABSTRACT figures built from
- * the system's primitives — a 3x3 cell grid, stacked bars, rows of dots, a
- * giant plus. Defensible as composition, and the owner's verdict after
- * watching first-run was blunt: they don't read. Rows of dots do not say
- * "workout", and numbered bars do not say "recipe".
- *
- * They are now the app's OWN icons, and that is the point rather than a
- * fallback: four of these six glyphs are the tab bar the user will tap within
- * the minute (`layers` = Library, `ask` = Ask, `checkbox` = Slate, `add` =
- * Save), and the other two are the buttons the steps describe (`barbell` =
- * Build Workout, `restaurant` = Get Recipe, both in app/reel/[id].tsx). So the
- * tour now teaches the actual interface instead of decorating next to it. The
- * `save` step was always the one figure that worked — because it was already a
- * giant version of the Save button's plus. This applies that logic to the rest.
- *
- * Zero new imports, zero new icon keys, zero bytes added to the bundle.
- * (Canva-generated artwork was evaluated for this and rejected: raster only,
- * no transparent export on the current plan, so it could not survive the
- * light/dark inversion. See TODO.md.)
- *
- * Fixed 1:1 so the slot never reflows between steps.
- */
-
-/** Step -> the glyph the user will actually tap for that feature. */
-const FIGURE_ICON: Record<Figure, string> = {
-  grid: 'layers',       // Library tab
-  ask: 'ask',           // Ask tab
-  plan: 'barbell',      // "Build Workout" on the reel screen
-  steps: 'restaurant',  // "Get Recipe" on the reel screen
-  check: 'checkbox',    // Slate tab
-  share: 'send',        // the system share sheet's own verb
-  import: 'download',   // the file they download, then hand over
-  save: 'add',          // Save tab / centre FAB
-};
-
-/** ⚠️ Lucide's `strokeWidth` is in VIEWBOX units, not pixels — rendered px is
- *  `strokeWidth * size / 24`. Icon.tsx's default of 1.1 at this size would draw
- *  a ~4px stroke, by far the heaviest mark on a screen whose display face runs
- *  at 300. 0.45 lands at ~1.65px, in line with the hairline rules everywhere
- *  else. Do not delete this prop "because the default is fine". */
-const FIGURE_SIZE = 88;
-const FIGURE_STROKE = 0.45;
-
-function StepFigure({ kind }: { kind: Figure }) {
-  return (
-    <View style={styles.figure}>
-      <View style={styles.figureFrame}>
-        <Icon
-          name={FIGURE_ICON[kind]}
-          size={FIGURE_SIZE}
-          strokeWidth={FIGURE_STROKE}
-          color={colors.textPrimary}
-        />
-      </View>
-    </View>
-  );
-}
 
 export function OnboardingModal() {
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState(0);
   const [checked, setChecked] = useState(false);
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  // As big as fits beside the words and the button: 400 is what those take up, at most.
+  const u = Math.min(
+    (Math.min(width, 480) - spacing.lg * 2) / PICTURE.w,
+    Math.max(0.5, (height - insets.top - insets.bottom - 400) / PICTURE.h),
+  );
   const { session } = useAuth();
   const slideX = useRef(new Animated.Value(0)).current;
   const fadeIn = useRef(new Animated.Value(0)).current;
@@ -226,20 +158,23 @@ export function OnboardingModal() {
     });
   }, [storageKey, returning]);
 
+  // The next page slides in only once it is on screen: sent off with `setStep`, a slow phone
+  // would slide the OLD page back in while the new picture was still being built.
+  const leaving = useRef(false);
+  useEffect(() => {
+    leaving.current = false;
+    if (!step) return;
+    slideX.setValue(width);
+    Animated.timing(slideX, { toValue: 0, duration: motion.micro, useNativeDriver: true }).start();
+  }, [step]);
+
   const goNext = () => {
-    if (step < STEPS.length - 1) {
-      Animated.timing(slideX, {
-        toValue: -SCREEN_W, duration: motion.micro, useNativeDriver: true,
-      }).start(() => {
-        setStep((s) => s + 1);
-        slideX.setValue(SCREEN_W);
-        Animated.timing(slideX, {
-          toValue: 0, duration: motion.micro, useNativeDriver: true,
-        }).start();
-      });
-    } else {
-      finish();
-    }
+    if (leaving.current) return;   // a double tap must not skip a page
+    if (step === STEPS.length - 1) { finish(); return; }
+    leaving.current = true;
+    Animated.timing(slideX, {
+      toValue: -width, duration: motion.micro, useNativeDriver: true,
+    }).start(() => setStep((s) => s + 1));
   };
 
   const finish = () => {
@@ -264,14 +199,15 @@ export function OnboardingModal() {
           <Label wide>{current.eyebrow}</Label>
           <Rail step={step + 1} total={STEPS.length} />
         </View>
-        <Rule />
 
         <Animated.View style={[styles.page, { transform: [{ translateX: slideX }] }]}>
-          <Text style={styles.title}>{current.title}</Text>
-          <Body style={styles.desc}>
-            {typeof current.description === 'function' ? current.description(usage) : current.description}
-          </Body>
-          <StepFigure kind={current.figure} />
+          {/* Scrolls only where a small phone or large text leaves too little room. */}
+          <ScrollView key={step} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.pageIn}>
+            {visible && <WelcomePicture scene={SCENES[current.scene]} u={u} />}
+            <Text style={styles.title}>{current.title}</Text>
+            <Body style={styles.desc}>{current.description}</Body>
+            {current.fine && <Text style={styles.fine}>{current.fine(usage)}</Text>}
+          </ScrollView>
         </Animated.View>
 
         <View style={[styles.foot, { paddingBottom: insets.bottom + spacing.lg }]}>
@@ -301,32 +237,18 @@ const styles = themed(() => StyleSheet.create({
     paddingBottom: spacing.md,
   },
 
-  page: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl },
+  page: { flex: 1 },
+  pageIn: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' },
   title: {
     color: colors.textPrimary,
     fontFamily: typeface.display,
     fontSize: font.xxl,
-    lineHeight: font.xxl * 1.12,
+    lineHeight: font.xxl * 1.15,
     letterSpacing: tracking.title,
-  },
-  desc: { marginTop: spacing.md, fontSize: font.sm, lineHeight: 21, maxWidth: 460 },
-
-  // ── Figure slot ──
-  figure: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginTop: spacing.lg,
   },
-  // The frame the glyph sits in — the same hairline square the old cell grid
-  // used, kept so the slot's silhouette is unchanged between releases.
-  figureFrame: {
-    width: 168, height: 168,
-    borderWidth: 0.5,
-    borderColor: colors.ghostLine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  desc: { marginTop: 12, lineHeight: 23 },
+  fine: { color: colors.textTertiary, fontFamily: typeface.body, fontSize: font.sm, lineHeight: 18, marginTop: 12 },
 
   foot: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md },
   terms: { textAlign: 'center' },
