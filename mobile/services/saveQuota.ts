@@ -93,6 +93,24 @@ export function saveQuota(used: number | null | undefined, limit: number | null 
 }
 
 /**
+ * The once-per-session popup's text, for a library that is full or nearly full.
+ *
+ * ⚠️ OVER THE LIMIT IS NOT THE SAME AS AT IT. Past the cap the server locks everything
+ * but the newest `limit` saves and refuses to open the rest (backend/app/library_lock.py).
+ * This said "nothing you've kept is locked" to exactly those people until 2026-12-26.
+ */
+export function quotaAlert(q: SaveQuota, upsell = ''): string {
+  if (q.used > q.limit) {
+    return `Your library holds ${q.used} saves and your plan allows ${q.limit}, so only your newest ${q.limit} open. `
+      + `The rest are locked, not deleted, and unlock as you make room. Delete ${q.toDelete} to save something new.${upsell}`;
+  }
+  if (q.level === 'full') {
+    return `You’ve used all ${q.limit} saves. Delete one to save something new. Everything you’ve kept still opens.${upsell}`;
+  }
+  return `${q.used} of ${q.limit} saves used, so there’s room for ${q.remaining} more. Deleting anything you’re done with frees the space straight away.${upsell}`;
+}
+
+/**
  * A TRIAL library that has already outgrown the free tier.
  *
  * ⚠️ THIS IS THE WARNING THAT DID NOT EXIST, AND ITS ABSENCE WAS THE WHOLE PROBLEM.
@@ -100,11 +118,10 @@ export function saveQuota(used: number | null | undefined, limit: number | null 
  * the free limit without a word and meet it as a wall on the day the trial ends. The
  * cliff was not the bug — being told about it only afterwards was.
  *
- * ⚠️ IT PROMISES NOTHING THE APP DOES NOT DO. Saves are NEVER deleted: the cap gates
- * new saves only (`routes/reels.py`), the library stays fully viewable and searchable,
- * and deleting back under the line re-opens saving. Copy that threatens deletion would
- * be a lie today, and the kind of lie that costs a one-star review when someone
- * discovers their reels are still there.
+ * ⚠️ IT SAYS WHAT THE APP DOES, BOTH WAYS. Saves are NEVER deleted, so copy that
+ * threatens deletion is a lie. But past the free limit the oldest ones LOCK and cannot be
+ * opened (backend/app/library_lock.py), and leaving that out is the same surprise this
+ * warning exists to prevent.
  *
  * Returns null unless the warning is both true and useful.
  */
@@ -137,9 +154,9 @@ export function trialOverflow(opts: {
     message: `${opts.used} saves — ${over} past the free limit of ${opts.freeLimit}.`,
     title: 'Past the free limit',
     body:
-      `You have ${opts.used} saves and the free tier holds ${opts.freeLimit}. `
-      + `Nothing is deleted when your trial ends — but new saves pause until you are back `
-      + `under ${opts.freeLimit}.${pro}`,
+      `You have ${opts.used} saves and the free plan keeps ${opts.freeLimit} open. `
+      + `When your trial ends, your oldest ${over} will lock and new saves will pause until `
+      + `you make room. Nothing is deleted.${pro}`,
   };
 }
 

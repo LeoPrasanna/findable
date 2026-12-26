@@ -195,7 +195,7 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
   const explainLock = () => {
     const title = 'This save is locked';
     const body =
-      "Your library is over your plan's limit, so the oldest saves are read-only. "
+      "Your library is over your plan's limit, so your oldest saves can't be opened. "
       + 'Nothing has been deleted — long-press a tile to remove saves you are done '
       + 'with, and the older ones unlock. Pro keeps a much larger library open.';
     if (Platform.OS === 'web') window.alert(`${title}\n\n${body}`);
