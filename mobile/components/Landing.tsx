@@ -78,6 +78,7 @@ const HOME_TIPS = [
   'Pull the recipe out of a cooking video',
   'Share straight from Instagram — it saves without opening this app',
   'Rediscover something you forgot you kept',
+  'Bring in the posts you already saved on Instagram',
 ];
 
 type Stage = 'empty' | 'learning' | 'ready';

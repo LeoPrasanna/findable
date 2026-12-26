@@ -179,11 +179,12 @@ ${overflow.body}`);
       saveLimit: usage?.saves?.limit,
       aiPerDay: usage?.limit,
       canAsk: usage?.features?.ask,
+      canImport: usage?.features?.import,
       // From the server, never hardcoded — see the note at the top of promoSlot.ts.
       proSaveLimit: usage?.pro?.save_limit,
       proAiLimit: usage?.pro?.ai_limit,
     }),
-    [usage?.saves?.limit, usage?.limit, usage?.features?.ask,
+    [usage?.saves?.limit, usage?.limit, usage?.features?.ask, usage?.features?.import,
      usage?.pro?.save_limit, usage?.pro?.ai_limit],
   );
 
@@ -641,7 +642,12 @@ ${overflow.body}`);
             : 'Saves you expected here may be filed under a different category.'}
         >
           {activeCategory === 'all' ? (
-            <GhostButton label="Save your first link" trailing="→" onPress={() => router.push('/save')} style={styles.emptyCta} />
+            <>
+              <GhostButton label="Save your first link" trailing="→" onPress={() => router.push('/save')} style={styles.emptyCta} />
+              {usage?.features?.import !== false && (
+                <GhostButton label="Import your saves" trailing="→" onPress={() => router.push('/import')} style={styles.emptyCta} />
+              )}
+            </>
           ) : (
             <GhostButton label="Show all categories" onPress={() => onCategoryChange('all')} style={styles.emptyCta} />
           )}

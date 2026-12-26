@@ -46,9 +46,9 @@ const EVERY = 10;
 /**
  * Hard cap per rendered grid.
  *
- * ⚠️ THIS IS A HOUSE-AD ARTEFACT, NOT AN AD-POLICY RULE. There are only three
+ * ⚠️ THIS IS A HOUSE-AD ARTEFACT, NOT AN AD-POLICY RULE. There are only four
  * creatives below, so an uncapped 1-in-10 over a 500-save library would repeat the
- * same three cards fifty times, which reads as a rendering bug rather than as
+ * same four cards fifty times, which reads as a rendering bug rather than as
  * inventory. **Delete this cap the day real creatives arrive** — a network supplies a
  * different one every time and the cap would then be throwing away revenue.
  */
@@ -123,6 +123,7 @@ export function promoCards(opts: {
   saveLimit?: number | null;
   aiPerDay?: number | null;
   canAsk?: boolean;
+  canImport?: boolean;
   proSaveLimit?: number | null;
   proAiLimit?: number | null;
 }): PromoCard[] {
@@ -133,6 +134,14 @@ export function promoCards(opts: {
       key: 'saves',
       headline: `${opts.proSaveLimit} saves\ninstead of ${opts.saveLimit}`,
       sub: `Findable Pro — ${opts.proSaveLimit - opts.saveLimit} more things you never have to delete.`,
+    });
+  }
+  // Second, not last: slot four needs 39+ saves, and a free library stops at 50.
+  if (opts.canImport === false) {
+    cards.push({
+      key: 'import',
+      headline: 'Bring in your\nInstagram saves',
+      sub: 'Importing is part of Findable Pro. Your old saves arrive with their captions and dates.',
     });
   }
   if (opts.aiPerDay != null && opts.proAiLimit != null && opts.aiPerDay < opts.proAiLimit) {

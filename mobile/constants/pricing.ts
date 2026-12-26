@@ -159,6 +159,11 @@ export const PRO_BENEFITS: { title: string; detail: string }[] = [
     detail: 'Turn a cooking reel into numbered steps, a gym reel into a plan with sets and rest timers, a tutorial into a checklist you can tick off.',
   },
   {
+    // ⚠️ Name another app only once its export has been tried with a real file.
+    title: 'Import your Instagram saves',
+    detail: 'Bring in the posts you saved before Findable, with their captions and dates. You choose how many, and importing uses no AI actions.',
+  },
+  {
     title: 'Rediscover',
     detail: 'Resurfaces saves you forgot about, so the pile stops rotting quietly.',
   },

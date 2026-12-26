@@ -14,7 +14,7 @@ const NOW = 1_760_000_000_000;
 // ⚠️ PRO'S NUMBERS ARE ARGUMENTS NOW, NOT CONSTANTS. The module used to hardcode
 // 500/20 with a comment admitting nothing enforced they matched render.yaml.
 const PRO = { proSaveLimit: 500, proAiLimit: 20 };
-const FREE = { saveLimit: 50, aiPerDay: 3, canAsk: false, ...PRO };
+const FREE = { saveLimit: 50, aiPerDay: 3, canAsk: false, canImport: false, ...PRO };
 
 // ── who sees them ────────────────────────────────────────────────────────────
 assert.deepEqual(promoSlots(30, 'free', null, NOW, 3), [8, 18, 28], 'free user, 30 saves');
@@ -52,11 +52,11 @@ assert.deepEqual(promoSlots(30, 'free', NOW - PROMO_SNOOZE_MS, NOW, 3), [8, 18, 
 
 // ── the creatives are built from the user's OWN live limits ──────────────────
 const cards = promoCards(FREE);
-assert.equal(cards.length, 3, 'a post-trial free user has three true pitches');
-assert.deepEqual(cards.map(c => c.key), ['saves', 'ai', 'ask'], 'stable keys and order');
+assert.equal(cards.length, 4, 'a post-trial free user has four true pitches');
+assert.deepEqual(cards.map(c => c.key), ['saves', 'import', 'ai', 'ask'], 'stable keys and order');
 assert.ok(cards[0].headline.includes('500') && cards[0].headline.includes('50'), 'names both numbers');
 assert.ok(cards[0].sub.includes('450'), 'the difference is computed, not written down');
-assert.ok(cards[1].headline.includes('20') && cards[1].headline.includes('3'), 'AI pitch is live');
+assert.ok(cards[2].headline.includes('20') && cards[2].headline.includes('3'), 'AI pitch is live');
 
 // A premise that is not true for this user is omitted, never softened.
 assert.deepEqual(
@@ -69,6 +69,7 @@ assert.deepEqual(
   [],
   'nothing to offer someone already at the Pro numbers',
 );
+assert.deepEqual(promoCards({ canImport: true }), [], 'someone who can import is not sold it');
 // A missing /usage payload must not produce "undefined saves instead of null".
 assert.deepEqual(promoCards({}).map(c => c.key), [], 'no live limits, no claims');
 assert.deepEqual(
