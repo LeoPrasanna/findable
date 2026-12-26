@@ -62,6 +62,12 @@ same cards for 1.8 seconds over the app on a cold start (was 1; the owner found 
   Android themed icons (the old file was a solid square there, the new one is see-through).
 - [ ] 👤 **Try the + screen on an iPhone.** The box only pastes now, with no keyboard. Copy a link
   from Instagram, YouTube and Safari in turn: each should land, after one "Allow Paste" question.
+- [ ] 👤 **Watch the four pictures under the paste box on both phones** (`components/SaveTour.tsx`,
+  replaced eight paragraphs of notes). Swipe between them, and leave and come back: each should
+  play once, stay put, and never delay the paste box. Speed was measured in a browser only.
+- [ ] **Build the new opening.** Picked by the owner (2026-12-26): their reels slide in as the
+  icon's cards, "that pasta reel" is typed in a search box, and that one comes up. 2 seconds.
+  Samples are in `marketing/opening/` (not committed). It starts on the still icon, so it is an OTA.
 - [ ] **If the opening needs tuning, that is an OTA.** Timing and motion live in
   `components/openingDeck.ts`. Only the still splash and the icon itself need a build.
 - Sound in the opening was considered and turned down (2026-12-26): it would play on every
