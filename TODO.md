@@ -1123,7 +1123,8 @@ if dropped, delete `docs/DESIGN_PROPOSAL.md` too.
 - [~] **Slate redesign (2026-12-26) — not yet seen on a real phone.** Opens from the copy on
   the phone (`services/todoCache.ts`), pictures on the rows, nothing rolling, delete moved
   into the edit sheet, and the empty Slate is now the deck of cards that stops on the app
-  icon (`EmptySlate.tsx`, motion in `emptyDeck.ts`). Checked in a headless browser only.
+  icon (`EmptySlate.tsx`, motion in `emptyDeck.ts`). Seen on an
+  iPhone 2026-12-26: the front card of the empty picture was misplaced on later visits (fixed).
   JS-only on the phone side, but the pictures need the backend half (`thumbnail_url` on
   `GET /api/todos`) deployed.
 - [~] **Screens not recomposed** — `workout/[reelId]` and `workout/session/[reelId]` are
@@ -1232,6 +1233,11 @@ These cost real time already. Full context in [`docs/SHIPPED.md`](docs/SHIPPED.m
   `summary_status` must assume another path may be mid-flight.
 
 **Mobile**
+- ⚠️ **On iPhone, never put visible things inside a view whose frame is all zeros (0×0 at
+  0,0).** Views are reused, and Fabric does not reposition a reused one when its new frame
+  equals the default, so it stays where its last owner left it: right the first time, wrong
+  on every later visit. Neither the browser nor Android shows it. Broke the empty Slate's
+  front card on 2026-12-26; give such groups `StyleSheet.absoluteFill` in a sized parent.
 - ⚠️ **EAS Free = 15 Android builds per calendar month**, not the 30 an old changelog
   announced. Running out is a wall, not a bill. The auto-trigger is `workflow_dispatch`
   only, on purpose.

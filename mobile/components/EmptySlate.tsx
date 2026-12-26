@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Animated, Easing, AccessibilityInfo } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { colors, isDark, spacing } from '../constants/theme';
@@ -14,10 +14,17 @@ import { BURST, COVER, FACE, LIT, LOOP, REST, SLOTS, TICK, type Track } from './
  * ⚠️ NO NEW DEPENDENCY, and that is load-bearing: a Lottie or Rive runtime is a NATIVE
  * module, which moves the fingerprint and costs two builds. This is Views, `Animated` and
  * the react-native-svg the icons already use, so it ships over the air.
+ *
+ * ⚠️ NO PART OF THIS MAY HAVE AN ALL-ZERO FRAME (0×0 at 0,0). iPhone reuses old views,
+ * and it does not reposition a reused one whose new frame is all zeros, so the view stays
+ * wherever its last owner put it. Groups were 0×0 at first: right on the first visit, and
+ * from the second one on the front card sat off to the side or off the screen. So every
+ * group fills the stage, even though it only holds other parts.
  */
 
 /** Points per unit of the drawing. The deck itself is about 300 units wide. */
 const U = 0.75;
+const STAGE = { width: 300, height: 180 };
 const ORANGE = '#E96B34';   // the icon's own colour; `colors.accent` is black in light mode
 const PAPER = '#F5EDE1';
 const INK = '#1C1C20';
@@ -40,14 +47,15 @@ const box = (w: number, h: number, dx = 0, dy = 0, r = 0) => ({
   position: 'absolute' as const,
   width: w * U,
   height: h * U,
-  left: (dx - w / 2) * U,
-  top: (dy - h / 2) * U,
+  left: STAGE.width / 2 + (dx - w / 2) * U,
+  top: STAGE.height / 2 + (dy - h / 2) * U,
   borderRadius: r * U,
 });
 /** The same, given its left edge: for lines of text. */
 const line = (w: number, h: number, left: number, top: number) => box(w, h, left + w / 2, top + h / 2, h / 2);
 
-export function EmptySlate() {
+/** Memoised so the screen's own updates do not rebuild the running animation. */
+export const EmptySlate = memo(function EmptySlate() {
   /**
    * ⚠️ REDUCE MOTION HOLDS THE FINISHED FRAME, the icon lit. A repeating animation is
    * exactly what that setting exists to stop, and this is the frame with the meaning.
@@ -79,7 +87,7 @@ export function EmptySlate() {
     ? { near: '#A09990', far: '#5B5761', mark: PAPER, edge: colors.background }
     : { near: '#A89F95', far: '#D9D3CB', mark: INK, edge: '#CFC8BE' };
   const card = box(148, 188, 0, 0, 24);
-  const place = (depth: number) => [styles.middle, {
+  const place = (depth: number) => [StyleSheet.absoluteFill, {
     opacity: on(SLOTS[depth].opacity),
     transform: [{ translateX: on(map(SLOTS[depth].x, x => x * U)) }, { scale: on(SLOTS[depth].scale) }],
   }];
@@ -92,7 +100,7 @@ export function EmptySlate() {
       accessibilityRole="image"
       accessibilityLabel="All clear. Nothing to follow through on."
     >
-      <View style={styles.middle}>
+      <View style={STAGE}>
         <Animated.View style={[box(400, 400), { opacity: on(BURST.opacity), transform: [{ scale: on(BURST.scale) }] }]}>
           <Svg width="100%" height="100%" viewBox="-200 -200 400 400">
             <Path d={RAYS} stroke={ORANGE} strokeWidth={4.5} strokeLinecap="round" />
@@ -110,7 +118,7 @@ export function EmptySlate() {
 
         <Animated.View style={place(0)}>
           {TICK.map((tick, i) => (
-            <Animated.View key={i} style={{ opacity: on(FACE[i]) }}>
+            <Animated.View key={i} style={[StyleSheet.absoluteFill, { opacity: on(FACE[i]) }]}>
               <View style={[box(154, 194, 0, 0, 27), { backgroundColor: c.edge }]} />
               <View style={[card, { backgroundColor: PAPER }]} />
               <View style={[box(34, 34, -38, -52, 17), styles.ring]} />
@@ -124,7 +132,7 @@ export function EmptySlate() {
             </Animated.View>
           ))}
 
-          <Animated.View style={{ opacity: on(FACE[3]) }}>
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: on(FACE[3]) }]}>
             <View style={box(152, 224)}>
               <Svg width="100%" height="100%" viewBox="60.14 24 135.72 200">
                 <Path d={BOOKMARK} fill={colors.background} stroke={colors.background} strokeWidth={5} />
@@ -139,7 +147,7 @@ export function EmptySlate() {
             </Animated.View>
           </Animated.View>
 
-          <Animated.View style={{ opacity: on(COVER) }}>
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: on(COVER) }]}>
             <View style={[box(154, 194, 0, 0, 27), { backgroundColor: colors.background }]} />
             <View style={[card, { backgroundColor: c.near }]} />
           </Animated.View>
@@ -147,12 +155,10 @@ export function EmptySlate() {
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  /** Zero-sized: every part places itself around this point. */
-  middle: { width: 0, height: 0 },
   ring: { borderWidth: 3, borderColor: '#8B867F' },
   tick: { backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
   text: { backgroundColor: '#CFC4B5' },
