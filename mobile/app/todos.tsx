@@ -90,6 +90,8 @@ function SpinningGear({ onPress }: { onPress: () => void }) {
       onPress={() => { setTurns(t => t + 1); onPress(); }}
       scaleTo={0.9}
       hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Settings"
     >
       <MotiView
         animate={{ rotate: `${turns * 360}deg` }}
@@ -657,7 +659,7 @@ export default function TodosScreen() {
               <Text style={styles.undoText} numberOfLines={1}>
                 Deleted “{undoFor.title}”
               </Text>
-              <Pressable onPress={undoDelete} scaleTo={0.94} hitSlop={8} style={styles.undoBtn}>
+              <Pressable onPress={undoDelete} scaleTo={0.94} hitSlop={8} style={styles.undoBtn} accessibilityRole="button">
                 <Text style={styles.undoBtnText}>Undo</Text>
               </Pressable>
             </View>
@@ -666,7 +668,7 @@ export default function TodosScreen() {
       </AnimatePresence>
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }]}>
-        <Pressable style={styles.addWrap} onPress={openNew} scaleTo={0.97}>
+        <Pressable style={styles.addWrap} onPress={openNew} scaleTo={0.97} accessibilityRole="button">
           <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.addBtn}>
             <Icon name="add" size={18} color={colors.onAction} />
             <Text style={styles.addText}>New task</Text>
@@ -715,29 +717,20 @@ export default function TodosScreen() {
       <Modal visible={!!finished} transparent animationType="fade" onRequestClose={() => setFinished(null)} statusBarTranslucent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <View style={styles.modalIcon}>
-              <Icon name="celebrate" size={26} color={colors.success} />
-            </View>
-            <Text style={styles.modalTitle}>Done — nice one.</Text>
-            <Text style={styles.modalBody} numberOfLines={3}>“{finished?.title}”</Text>
-            <Text style={styles.modalAsk}>
-              You've followed through on this one. Want to clear the saved card out of your
-              library too?
-            </Text>
-            <Text style={styles.modalWarn}>
-              Deleting also removes its summary, notes, any generated steps or workout — and
-              it can't be undone. Your completed task stays either way.
-            </Text>
+            <Text style={styles.modalTitle}>Done. Delete the save too?</Text>
+            <Text style={styles.modalBody} numberOfLines={2}>{finished?.title}</Text>
+            {/* Said, however short the rest gets: this cannot be undone. */}
+            <Text style={styles.modalWarn}>Its summary, notes and steps go with it, for good.</Text>
 
             <Pressable style={styles.keepWrap} onPress={() => setFinished(null)} scaleTo={0.97}>
               <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.keepBtn}>
-                <Text style={styles.keepText}>Keep the save</Text>
+                <Text style={styles.keepText}>Keep it</Text>
               </LinearGradient>
             </Pressable>
             <Pressable style={styles.dangerBtn} onPress={deleteLinkedReel} scaleTo={0.97} disabled={deletingReel}>
               {deletingReel
                 ? <ActivityIndicator color={colors.danger} size="small" />
-                : <Text style={styles.dangerText}>Delete the saved card</Text>}
+                : <Text style={styles.dangerText}>Delete the save</Text>}
             </Pressable>
           </View>
         </View>
@@ -774,24 +767,18 @@ const styles = themed(() => StyleSheet.create({
     borderWidth: 1, borderColor: colors.border, padding: spacing.lg,
     alignItems: 'center', gap: spacing.sm, ...shadow.md,
   },
-  modalIcon: {
-    width: 54, height: 54, borderRadius: radius.full,
-    backgroundColor: colors.success + '1E',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  modalTitle: { color: colors.textPrimary, fontSize: font.xl, fontWeight: '800', textAlign: 'center' },
-  modalBody: { color: colors.textSecondary, fontSize: font.sm, textAlign: 'center', fontStyle: 'italic' },
-  modalAsk: { color: colors.textPrimary, fontSize: font.sm, lineHeight: 21, textAlign: 'center', marginTop: spacing.xs },
-  modalWarn: { color: colors.textTertiary, fontSize: font.xs, lineHeight: 17, textAlign: 'center' },
+  modalTitle: { color: colors.textPrimary, fontFamily: typeface.display, fontSize: font.lg, textAlign: 'center' },
+  modalBody: { color: colors.textSecondary, fontFamily: typeface.body, fontSize: font.md, textAlign: 'center' },
+  modalWarn: { color: colors.textTertiary, fontFamily: typeface.body, fontSize: font.sm, lineHeight: 18, textAlign: 'center' },
   keepWrap: { width: '100%', borderRadius: radius.md, marginTop: spacing.sm },
   keepBtn: { borderRadius: radius.md, paddingVertical: spacing.md, alignItems: 'center' },
-  keepText: { color: colors.onAction, fontSize: font.md, fontWeight: '800' },
+  keepText: { color: colors.onAction, fontFamily: typeface.bodyBold, fontSize: font.md },
   dangerBtn: {
     width: '100%', borderRadius: radius.md, paddingVertical: spacing.sm + 4,
     alignItems: 'center', justifyContent: 'center', minHeight: 44,
     borderWidth: 1, borderColor: colors.danger + '55',
   },
-  dangerText: { color: colors.danger, fontSize: font.sm, fontWeight: '700' },
+  dangerText: { color: colors.danger, fontFamily: typeface.bodyBold, fontSize: font.sm },
 
   errorBanner: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
