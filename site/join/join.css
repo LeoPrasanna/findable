@@ -91,15 +91,20 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; bo
 
 dialog { width: min(440px, 100vw - 28px); max-height: calc(100dvh - 28px); margin: auto; padding: 14px 20px 20px; border: 0; border-radius: 28px; color: #000; overflow: auto }
 dialog::backdrop { background: rgb(0 0 0 / .65) }
-dialog .b { width: 100%; margin-top: 20px }
+dialog .b { width: 100%; margin-top: 16px; position: sticky; bottom: 0; box-shadow: 0 0 0 14px #fff }
 .bar { display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: #555; margin-bottom: 8px }
 .bar button { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: #000; cursor: pointer; display: grid; place-items: center }
 .steps { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain }
 .steps > div { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always }
-.steps h3 { margin: 16px 0 4px }
+.steps h3 { margin: 14px 0 0 }
+.steps .plan { margin: 2px 0 8px; font-size: 14px; font-weight: 600; color: #8a3510 }
+.steps ul { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 5px; color: #555; font-size: 15px }
+.steps li::marker { color: #E96B34 }
+.steps .pic { max-width: calc(43dvh * 860 / 936); margin-inline: auto }
 html:has(dialog[open]) { overflow: hidden }
 
 @media (min-width: 861px) { .hero > :first-child { position: sticky; top: 36px } }
+@media (max-height: 740px) { .steps .pic { max-width: calc(31dvh * 860 / 936) } .steps p { font-size: 16px } }
 @media (max-width: 350px) { .cards i:nth-child(n+2):not(:last-child) { display: none } }
 @media (max-width: 860px) {
   section { padding: 48px 0 }

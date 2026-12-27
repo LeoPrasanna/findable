@@ -53,6 +53,7 @@ because a pause is reversible. A deletion would not have been.
 `site/join/`, set up from `docs/WAITLIST_SETUP.md`. Planned launch: March or April 2027; the page
 names no day. Reminders are planned for 23 March until a day is chosen, so the first is due 17 January.
 
+- [ ] 👤 **Settle the app's name** before the page is shared widely. The page and its first clip both show it.
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [ ] 🔴 👤 **Brevo and a domain by 17 January**, for the reminders. Notion can't send email.
