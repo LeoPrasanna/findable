@@ -38,6 +38,11 @@ jobs:
       - name: Nothing is left to fill in
         run: |
           if grep -rnE "SET_[A-Z]" site/; then echo "::error::Fill these in first: docs/WAITLIST_SETUP.md"; exit 1; fi
+      # Browsers keep a style file for ten minutes. A new address each time stops them mixing a new page with old styles.
+      - name: Tie the waitlist's style file to this version
+        run: |
+          grep -q 'href="join.css"' site/join/index.html
+          sed -i "s/href=\"join.css\"/href=\"join.css?v=$GITHUB_SHA\"/" site/join/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

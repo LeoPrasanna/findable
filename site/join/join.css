@@ -22,7 +22,7 @@ a { color: #000 }
 .pic video { display: block; width: 100%; aspect-ratio: 860 / 936 }
 form { display: grid; gap: 14px }
 label, legend { font-size: 14px; font-weight: 600; display: grid; gap: 6px }
-input { font: inherit; font-weight: 400; font-size: 17px; width: 100%; padding: 13px 15px; border: 1px solid #8a8a8a; border-radius: 12px; background: #fff; color: #000 }
+input, select { font: inherit; font-weight: 400; font-size: 17px; width: 100%; padding: 13px 15px; border: 1px solid #8a8a8a; border-radius: 12px; background: #fff; color: #000 }
 :focus-visible { outline: 3px solid #E96B34; outline-offset: 2px }
 .b { font: 600 16px Inter, system-ui, sans-serif; border: 0; border-radius: 99px; background: #000; color: #fff; padding: 17px 26px; cursor: pointer; text-align: center; text-decoration: none; display: inline-block }
 .b:active { transform: scale(.98) }
@@ -34,10 +34,6 @@ legend span { font-weight: 400; color: #666 }
 .chips label { display: block; font-weight: 400; font-size: 16px }
 .chips [type=checkbox], .chips [type=radio] { position: absolute; opacity: 0; width: 1px; padding: 0 }
 .chips span { display: block; padding: 10px 16px; border: 1px solid #8a8a8a; border-radius: 99px; cursor: pointer }
-.chips [type=radio] + span { display: flex; align-items: center; gap: 9px }
-.chips [type=radio] + span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; background-clip: content-box; padding: 2px }
-.chips [type=radio]:checked + span::before { background-color: currentColor }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 .chips input:checked + span { background: #000; border-color: #000; color: #fff }
 .chips input:focus-visible + span { outline: 3px solid #E96B34; outline-offset: 2px }
 .chips [name=other] { width: auto; max-width: 100%; field-sizing: content; min-width: 154px; padding: 10px 16px; border-radius: 99px; font-size: 16px; text-overflow: ellipsis }
@@ -84,23 +80,28 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; bo
 .go::before { content: ''; position: absolute; z-index: -2; left: 50%; top: 50%; width: 110%; aspect-ratio: 1; margin: -55% 0 0 -55%; background: conic-gradient(#0000 55%, #E96B34 80%, #FFD9C4 90%, #0000 91%) }
 .go::after { content: ''; position: absolute; z-index: -1; inset: 3px; border-radius: 99px; background: #000 }
 
-.offer { margin-top: 14px; padding: 26px 24px; display: grid; gap: 12px; background: #101012; color: #F7F4EF; border-radius: 24px }
-.offer h2 { font-size: 22px }
-.offer p, .offer small { color: #b5b5b5 }
-.offer p { font-size: 16px }
-.offer a { color: #F7F4EF }
-.offer .b { background: #F7F4EF; color: #101012; margin-top: 4px }
-.offer .price { font-size: 20px; color: #F7F4EF }
-.price b { font-size: 52px; letter-spacing: -.05em; line-height: 1; margin-right: 4px }
+.offer { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 6px; padding: 18px; font-size: 15px; font-weight: 400; color: #555; background: #fff1ea; border: 2px solid #E96B34; border-radius: 22px; cursor: pointer }
+.offer > * { grid-column: 2 }
+.offer input { grid-area: 1 / 1; width: 26px; height: 26px; margin: 0; accent-color: #E96B34 }
+.offer b { font-size: 21px; letter-spacing: -.03em; line-height: 26px; color: #000 }
+.offer:has(:checked) { background: #101012; border-color: #101012; color: #c9c9c9 }
+.offer:has(:checked) :is(b, a) { color: #F7F4EF }
+.offer:has(:checked) small { color: #c9c9c9 }
+.offer:has(:focus-visible) { outline: 3px solid #E96B34; outline-offset: 3px }
 
 dialog { width: min(440px, 100vw - 28px); max-height: calc(100dvh - 28px); margin: auto; padding: 14px 20px 20px; border: 0; border-radius: 28px; color: #000; overflow: auto }
 dialog::backdrop { background: rgb(0 0 0 / .65) }
 dialog .b { width: 100%; margin-top: 16px; position: sticky; bottom: 0; box-shadow: 0 0 0 14px #fff }
-#deal { padding: 0; background: #101012 }
-#deal .offer { margin: 0 }
-#deal .b { position: static; margin: 0; box-shadow: none; animation: wait .4s } /* a second tap on Join must not answer for them */
-#deal .no { background: none; color: #F7F4EF; box-shadow: inset 0 0 0 1.5px #77777c }
+#deal { padding: 26px 24px; background: #101012; color: #F7F4EF }
+#deal h2 { font-size: 22px }
 #deal h2:focus { outline: 0 }
+#deal p, #deal small { font-size: 16px; color: #b5b5b5 }
+#deal small { font-size: 14px }
+#deal a { color: #F7F4EF }
+#deal .price { font-size: 20px; color: #F7F4EF }
+#deal .price b { font-size: 52px; letter-spacing: -.05em; line-height: 1; margin-right: 4px }
+#deal .b { position: static; margin: 0; box-shadow: none; background: #F7F4EF; color: #101012; animation: wait .4s } /* a second tap on Join must not answer for them */
+#deal .no { background: none; color: #F7F4EF; box-shadow: inset 0 0 0 1.5px #77777c }
 .bar { display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: #555; margin-bottom: 8px }
 .bar button { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: #000; cursor: pointer; display: grid; place-items: center }
 .steps { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain }

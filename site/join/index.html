@@ -32,22 +32,20 @@
       <form id="join">
         <label>First name<input name="name" autocomplete="given-name" maxlength="60" required></label>
         <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
-        <div class="two"><label>Country<input id="country" autocomplete="country-name" maxlength="45"></label><label>City<input id="city" autocomplete="address-level2" maxlength="45"></label></div>
+        <label>Country<select id="country" name="place" autocomplete="country-name"><option value="">Choose your country</option></select></label>
         <fieldset><legend>What sort of reels do you save most? <span>Pick as many as you like</span></legend><div class="chips"><label><input type="checkbox" name="saves" value="Recipes"><span>Recipes</span></label><label><input type="checkbox" name="saves" value="Workouts"><span>Workouts</span></label><label><input type="checkbox" name="saves" value="Travel"><span>Travel</span></label><label><input type="checkbox" name="saves" value="Work and learning"><span>Work and learning</span></label><input name="other" maxlength="60" placeholder="Type your own" aria-label="Type what else you save most" autocomplete="off" enterkeyhint="done" onkeydown="if (event.key === 'Enter') { event.preventDefault(); blur(); }"></div></fieldset>
         <fieldset><legend>Want to test the app before launch?</legend><div class="chips"><label><input type="radio" name="test" value="Android"><span>Yes, on Android</span></label><label><input type="radio" name="test" value="iPhone"><span>Yes, on iPhone</span></label><label><input type="radio" name="test" value="No thanks"><span>No thanks</span></label></div></fieldset>
         <input type="hidden" name="from" id="source" value="general">
         <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="offer"><input type="checkbox" id="early" name="pro" value="$5" aria-labelledby="addpro" aria-describedby="why">
+          <b id="addpro">Add Pro for <span class="now">$5</span></b>
+          <span id="why">3 months of Pro. Planned to cost <span class="later">$21</span> after launch.</span>
+          <span>Ask questions, get recipes, workouts, trip plans and study checklists, and keep 1,000 saves.</span>
+          <small>For the first 100 people who pay. Nothing to pay today. <a href="../terms.html#early" target="_blank">Refunds and terms</a></small>
+        </label>
         <p class="oops" id="oops" role="alert" hidden></p>
         <button class="b go" id="go"><span>Join the waitlist</span></button>
         <small>Free to join. By joining you agree to get emails about Findable, and you can unsubscribe from any of them. <a href="../privacy.html#waitlist">How we use your details</a></small>
-        <div class="offer">
-          <h2>Get Pro for less</h2>
-          <p class="price"><b class="now">$5</b> for 3 months</p>
-          <p>Questions, recipes, workouts, trip plans and study checklists, 20 a day. Plus 1,000 saves, and a way to import your old ones.</p>
-          <p>The same 3 months are planned to cost <span class="later">$21</span> after launch. Only the first 100 people who pay get this price.</p>
-          <button class="b" id="early" name="pro" value="$5"><span>Yes, I want Pro for <span class="now">$5</span></span></button>
-          <small>This also puts you on the waitlist. Nothing to pay today: we’ll email you when you can. <a href="../terms.html#early">Refunds and terms</a></small>
-        </div>
       </form>
       <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><p id="tester" hidden>Thanks for offering to test it. We’ll email you when testing starts.</p><p>We plan to launch in March or April 2027. We’ll send you a few reminders before then, and an email on the day.</p><p>Don’t want these emails? Tell us at <a href="mailto:findable.support.app@gmail.com?subject=Take%20me%20off%20the%20waitlist">findable.support.app@gmail.com</a> and we’ll take you off the list.</p></div>
     </div>
@@ -81,14 +79,14 @@
   <button class="b" id="next" autofocus>Next</button>
 </dialog>
 <dialog id="deal" aria-labelledby="dealname">
-  <form method="dialog" class="offer">
-    <h2 id="dealname" tabindex="-1" autofocus>One thing before you join</h2>
-    <p class="price"><b class="now">$5</b> for 3 months of Pro</p>
-    <p>Ask questions, and turn reels into recipes, workouts, trip plans and study checklists. Plus 1,000 saves.</p>
-    <p>After launch, the same 3 months are planned to cost <span class="later">$21</span>. Only the first 100 people who pay get this price.</p>
-    <button class="b" value="yes">Yes, I want Pro for <span class="now">$5</span></button>
+  <form method="dialog">
+    <h2 id="dealname" tabindex="-1" autofocus>Want to add Pro first?</h2>
+    <p class="price"><b class="now">$5</b> for 3 months</p>
+    <p>Ask questions, get recipes, workouts, trip plans and study checklists, and keep 1,000 saves.</p>
+    <p>Planned to cost <span class="later">$21</span> after launch. This price is for the first 100 people who pay.</p>
+    <button class="b" value="yes">Yes, add Pro for <span class="now">$5</span></button>
     <button class="b no" value="no">No thanks, just join</button>
-    <small>Nothing to pay today: we’ll email you when you can. <a href="../terms.html#early" target="_blank">Refunds and terms</a></small>
+    <small>Nothing to pay today. <a href="../terms.html#early" target="_blank">Refunds and terms</a></small>
   </form>
 </dialog>
 <div class="w"><footer><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="mailto:findable.support.app@gmail.com">findable.support.app@gmail.com</a></footer></div>
@@ -101,10 +99,19 @@
   if (line) [hook.textContent, like.textContent] = line;
   source.value = [line ? word('for') : 'general', word('at')].filter(Boolean).join('-');
 }
-// India has its own price. The clock's time zone is enough to show it, and asks nobody anything.
-if (/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) {
-  document.querySelectorAll('.now').forEach(e => e.textContent = '₹100'); early.value = '₹100'; document.querySelectorAll('.later').forEach(e => e.textContent = '₹297');
-}
+// The country they pick decides the price. Until they pick one, the clock's time zone is a good enough guess.
+const EURO = 'AT BE BG CY CZ DE DK EE ES FI FR GB GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'; // the EU and the UK
+const REST = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW';
+const called = new Intl.DisplayNames(['en'], { type: 'region' }), zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+for (const code of ['IN', 'GB', 'US', ...REST.split(' ').sort((a, b) => called.of(a).localeCompare(called.of(b)))]) { const o = new Option(called.of(code)); o.dataset.code = code; country.add(o); }
+const guess = /^Asia\/(Kolkata|Calcutta)$/.test(zone) ? 'IN' : /^Europe\/(Amsterdam|Athens|Berlin|Bratislava|Brussels|Bucharest|Budapest|Copenhagen|Dublin|Helsinki|Lisbon|Ljubljana|London|Luxembourg|Madrid|Malta|Paris|Prague|Riga|Rome|Sofia|Stockholm|Tallinn|Vienna|Vilnius|Warsaw|Zagreb)$/.test(zone) ? 'GB' : 'US';
+if (guess === 'IN') country.value = called.of('IN'); // only India has that clock, so it saves them the long list
+const price = () => {
+  const code = country.selectedOptions[0].dataset.code ?? guess, [now, later] = code === 'IN' ? ['₹100', '₹297'] : EURO.includes(code) ? ['€5', '€18'] : ['$5', '$21'];
+  document.querySelectorAll('.now').forEach(e => e.textContent = now); document.querySelectorAll('.later').forEach(e => e.textContent = later); early.value = now; label();
+};
+const label = () => go.innerHTML = `<span>${early.checked ? `Join with Pro for ${early.value}` : 'Join the waitlist'}</span>`;
+early.onchange = label; country.onchange = onpageshow = price; price(); // pageshow: a browser can bring back their answers on its own
 // The app clips, one at a time.
 {
   const wide = () => steps.clientWidth + 20, at = () => Math.round(steps.scrollLeft / wide()), /* 20: the gap between clips in join.css */ last = () => at() === steps.children.length - 1;
@@ -116,23 +123,21 @@ if (/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().ti
 }
 // The relay that saves to Notion: relay/waitlist. The page never sees Notion's key.
 const relay = 'https://ymclmbmmwtczspnmccsy.supabase.co/functions/v1/waitlist';
-// Pressing join without having picked Pro brings up its price, once. Every answer joins them, and so does closing it.
-let said;
-const answers = pro => { const b = new URLSearchParams(new FormData(join)); b.set('place', [city, country].map(e => e.value.trim()).filter(Boolean).join(', ')); if (pro) b.set('pro', early.value); return b; };
-join.onsubmit = e => { e.preventDefault(); if (e.submitter === early) save(early, true); else if (said === undefined) deal.showModal(); else save(go, said); };
-deal.onclose = () => save(go, said = deal.returnValue === 'yes');
-onpagehide = () => { if (deal.open) navigator.sendBeacon(relay, answers()); }; // left without answering: they had already pressed join
-async function save(button, pro) {
-  const was = button.innerHTML, all = join.querySelectorAll('button'), fail = text => { oops.textContent = text; oops.hidden = false; oops.scrollIntoView({ block: 'center' }); };
-  const body = answers(pro);
-  all.forEach(b => b.disabled = true); button.innerHTML = '<span>Saving…</span>'; oops.hidden = true;
+// Joining without Pro brings up its price, once. Every answer joins them, and so does closing it.
+let asked;
+join.onsubmit = e => { e.preventDefault(); if (early.checked || asked) save(); else { asked = true; deal.showModal(); } };
+deal.onclose = () => { if (deal.returnValue === 'yes') early.checked = true; save(); };
+onpagehide = () => { if (deal.open) navigator.sendBeacon(relay, new URLSearchParams(new FormData(join))); }; // left without answering: they had already pressed join
+async function save() {
+  const body = new URLSearchParams(new FormData(join)), fail = text => { oops.textContent = text; oops.hidden = false; oops.scrollIntoView({ block: 'center' }); };
+  go.disabled = true; go.innerHTML = '<span>Saving…</span>'; oops.hidden = true;
   try {
     const r = await fetch(relay, { method: 'POST', body, signal: AbortSignal.timeout(20000) });
     const { ok, say } = await r.json();
-    if (ok) { done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; paid.hidden = !pro; tester.hidden = !/Android|iPhone/.test(body.get('test')); join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); joined('reload'); }
+    if (ok) { done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; paid.hidden = !body.has('pro'); tester.hidden = !/Android|iPhone/.test(body.get('test')); join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); joined('reload'); }
     else fail(say);
   } catch { fail('That didn’t save. Check your connection and press the button again.'); }
-  all.forEach(b => b.disabled = false); button.innerHTML = was;
+  go.disabled = false; label();
 }
 // The real number, from the first person on, and an empty spot beside it for whoever is reading. Someone who has just joined
 // sees only the number, standing still. If it can't be read, nothing is shown.

@@ -57,7 +57,8 @@ names no day. Reminders are planned for 23 March until a day is chosen, so the f
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [ ] 🔴 👤 **Brevo and a domain by 17 January**, for the reminders. Notion can't send email.
-- [ ] 👤 **Early Pro price ($5 or ₹100 for 3 months, first 100 people):** the page only asks who would pay. Choose a
+- [ ] 👤 **Early Pro price (₹100, €5 or $5 for 3 months, first 100 people):** the page only asks who would pay. It says
+  the same 3 months are planned to cost €18 in the EU and the UK, from the old €5.99 a month: confirm it. Choose a
   payment company before the email that opens it. Pro must also be on sale inside the app (see Monetization), or
   Apple won't allow it. Someone who uses all 20 AI actions every day could cost about $7 over the 3 months.
 - [ ] 👤 **At least 12 Android testers for 14 days in a row**, if the Play account is a personal one.

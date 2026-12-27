@@ -18,6 +18,7 @@ assert.equal(p['Also saves'].rich_text[0].text.content, 'Car repairs, jokes'); a
 const many = saves => [...Object.entries(good), ...saves.map(s => ['saves', s])];
 await post(many(['Travel', 'Recipes', 'Travel', ''])); assert.deepEqual(calls[0].body.properties['Saves most'].multi_select, [{ name: 'Travel' }, { name: 'Recipes' }]); // several, each once
 [status] = await post(many(['Travel', 'Hacked'])); assert.equal(status, 400); assert.equal(calls.length, 0);
+for (const pro of ['₹100', '€5', '$5']) { await post({ ...good, pro }); assert.equal(calls[0].body.properties['Would pay'].select.name, pro); }
 await post(good); assert.deepEqual(Object.keys(calls[0].body.properties), ['Name', 'Email', 'Came from']); // empty answers are left out
 await post({ ...good, from: '<b>' }); assert.equal(calls[0].body.properties['Came from'].rich_text[0].text.content, 'general');
 for (const bad of [{ email: 'a@b.co' }, { name: 'A' }, { ...good, email: 'asha@' }, { ...good, name: 'x'.repeat(61) }, { ...good, phone: 'call me' }, { ...good, want: 'x'.repeat(1001) }, { ...good, saves: 'Hacked' }, { ...good, other: 'x'.repeat(61) }, { ...good, test: 'Yes, iPhone' }, { ...good, pro: '₹1' }]) { [status, body] = await post(bad); assert.equal(status, 400, JSON.stringify(bad)); assert.ok(body.say); assert.equal(calls.length, 0); }
