@@ -10,6 +10,7 @@ from app.database import get_db, ReelDB, TaskDB, WorkoutExerciseDB, ProfileDB, A
 from app.auth import get_current_user, AuthUser
 from app.quota import usage_today, quota_subject, _utc_today
 from app.entitlements import entitlements_for
+from app.routes.reels import IMPORTED
 from app.sharekey import mint_share_key, revoke_share_key
 
 logger = logging.getLogger(__name__)
@@ -77,7 +78,7 @@ def get_usage(user: AuthUser = Depends(get_current_user), db: Session = Depends(
     # to compute these from the loaded page (a ~12-reel sample), so they undercounted.
     categories = (
         db.query(ReelDB.category)
-        .filter(ReelDB.user_id == user.id, ReelDB.category.isnot(None), ReelDB.category != "")
+        .filter(ReelDB.user_id == user.id, ReelDB.category.isnot(None), ReelDB.category.notin_(["", IMPORTED]))
         .distinct().count()
     )
     platforms = (
@@ -85,6 +86,7 @@ def get_usage(user: AuthUser = Depends(get_current_user), db: Session = Depends(
         .filter(ReelDB.user_id == user.id, ReelDB.platform.isnot(None), ReelDB.platform != "")
         .distinct().count()
     )
+    imported = db.query(ReelDB).filter(ReelDB.user_id == user.id, ReelDB.category == IMPORTED).count()
     tomorrow = datetime.utcnow().date() + timedelta(days=1)
     return {
         # Effective tier: 'pro' | 'trial' | 'free' (trial expired).
@@ -109,6 +111,7 @@ def get_usage(user: AuthUser = Depends(get_current_user), db: Session = Depends(
         "returning": _is_returning(user, db),
         "trial_ends_at": ent.trial_ends_at.isoformat() + "Z" if ent.trial_ends_at else None,
         "saves": {"used": saves_used, "limit": ent.save_limit},   # limit null = unlimited
+        "imported": imported,   # still waiting to be summarized; the app shows their filter when > 0
         # What this account drops to when the trial ends.
         #
         # ⚠️ SENT BECAUSE THE CLIENT KEPT GETTING IT WRONG. ProfilePanel told every

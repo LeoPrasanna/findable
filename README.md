@@ -30,6 +30,8 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
 - 🔎 **The app opens on its own point** — your reels become the icon, a search is typed, and the
   right one comes up, in two seconds; then its name becomes the home page's title and the icon
   drops into the Library tab (`mobile/components/Opening.tsx`)
+- 📥 **Imported saves are marked "Imported"** — with a filter of their own, until a summary gives
+  each one its real category. Importing is Pro and trial (`mobile/components/ImportFile.tsx`)
 - ✅ **The save button shows the save** — its words and icon change with each step, then a tick
   (`mobile/components/SaveButton.tsx`)
 - 👋 **The welcome tour shows instead of tells** — eight pages, each one slow moving picture and a

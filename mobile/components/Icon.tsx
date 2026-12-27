@@ -44,6 +44,7 @@ const MAP: Record<string, any> = {
   // recipe step `gather` below, and the two render side by side on a cooking
   // save that was categorised as shopping.
   finance: Wallet, hobby: Palette, shopping: ShoppingBag, general: Sparkles, other: Tag, all: Globe,
+  imported: Download,
 
   // ── Workout muscles / types ──
   strength: Dumbbell, cardio: HeartPulse, flexibility: Activity, fitness_repeat: Repeat,

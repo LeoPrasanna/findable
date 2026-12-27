@@ -244,6 +244,8 @@ export interface Usage {
   returning?: boolean;
   // Feature flags for locked-button UI (server enforces with 403s regardless):
   // post-trial free loses ask / non-cooking tasks / itinerary; trial+pro keep all.
+  /** Imported saves not summarized yet. Absent from an older server. */
+  imported?: number;
   features?: { ask: boolean; tasks: boolean; recipe: boolean; workout: boolean; itinerary: boolean; import?: boolean };
 }
 

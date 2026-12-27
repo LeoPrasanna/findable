@@ -285,7 +285,7 @@ export const platformMeta: Record<string, { color: string; gradient: readonly [s
 export const categoryMeta: Record<string, { icon: string; color: string }> = Object.fromEntries(
   ['all', 'fitness', 'cooking', 'tech', 'motivation', 'education', 'entertainment',
    'fashion', 'beauty', 'travel', 'business', 'news', 'health', 'finance',
-   'hobby', 'shopping', 'general', 'other'].map(k => [k, { icon: k, color: PALETTES.dark.textTertiary }]),
+   'hobby', 'shopping', 'general', 'other', 'imported'].map(k => [k, { icon: k, color: PALETTES.dark.textTertiary }]),
 );
 
 export const categoryFor = (c?: string | null) =>
@@ -456,6 +456,10 @@ export const CATEGORY_OPTIONS = [
   'fashion', 'beauty', 'travel', 'business', 'news', 'health', 'finance',
   'hobby', 'shopping', 'other',
 ] as const;
+
+/** Where an imported save waits until it is summarized. Set by the server, never picked by hand,
+ *  so it is not in the list above. */
+export const IMPORTED = 'imported';
 
 export const spacing = {
   xs: 4,

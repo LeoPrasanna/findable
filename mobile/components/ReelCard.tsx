@@ -14,7 +14,7 @@ import { dropThumb, keepThumb, localThumb } from '../services/thumbStore';
 import { Pressable } from './Pressable';
 import { Label } from './kit';
 import {
-  colors, spacing, font, radius, tracking, typeface, platformMeta, gradients, onImage, motion, themed,
+  colors, spacing, font, radius, tracking, typeface, platformMeta, gradients, onImage, motion, themed, IMPORTED,
 } from '../constants/theme';
 
 interface ReelCardProps {
@@ -291,9 +291,17 @@ function ReelCardInner({ reel, index = 0, onDelete, aspect = 3 / 4 }: ReelCardPr
           <Text style={styles.title} numberOfLines={2}>
             {cardTitle(reel.title) || (isPending ? 'Saving…' : 'Untitled')}
           </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {(reel.category || 'other').toUpperCase()}
-          </Text>
+          {/* Brighter than a category: it says this one has not been read yet. */}
+          {reel.category === IMPORTED ? (
+            <View style={styles.imported}>
+              <Icon name={IMPORTED} size={10} color={onImage.primary} strokeWidth={2.2} />
+              <Text style={[styles.meta, { color: onImage.primary }]}>IMPORTED</Text>
+            </View>
+          ) : (
+            <Text style={styles.meta} numberOfLines={1}>
+              {(reel.category || 'other').toUpperCase()}
+            </Text>
+          )}
         </View>
       </Pressable>
 
@@ -437,6 +445,7 @@ const styles = themed(() => StyleSheet.create({
     gap: 2,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: 2 },
+  imported: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   // ⚠️ Fixed light tones, not `colors.*` — this sits on a photograph, and the
   // photograph does not invert between light and dark mode.
   title: {
