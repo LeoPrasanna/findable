@@ -48,17 +48,21 @@ because a pause is reversible. A deletion would not have been.
 
 ---
 
-## ▶ WAITLIST (2026-12-27): built, relay live, page not public yet
+## ▶ WAITLIST (2026-12-27): page public, short version waiting for approval
 
 `site/join/`, set up from `docs/WAITLIST_SETUP.md`. Planned launch: Tuesday 23 March 2027, so the page
 has to be live before 17 January, the first reminder.
 
-- [ ] 👤 **Your name, photo and two lines** for the page. Left out for now; how to add them is in the guide.
+- [ ] **Publish the short page (branch `feat/waitlist-short`), in this order:** add the "Would pay" column in Notion,
+  deploy the relay, then merge. The other way round, the relay drops the answer or fails to save.
+- [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [ ] 🔴 👤 **Brevo and a domain by 17 January**, for the reminders. Notion can't send email.
-- [ ] 👤 **Founding places (₹499 for a year, 100 of them):** choose a payment company before the email
-  that opens them. Pro must also be on sale inside the app (see Monetization), or Apple won't allow it.
+- [ ] 👤 **Early Pro price ($5 or ₹100 for 3 months, first 100 people):** the page only asks who would pay. Choose a
+  payment company before the email that opens it. Pro must also be on sale inside the app (see Monetization), or
+  Apple won't allow it. Someone who uses all 20 AI actions every day could cost about $7 over the 3 months.
 - [ ] 👤 **At least 12 Android testers for 14 days in a row**, if the Play account is a personal one.
+  The short page no longer asks who wants to test, so ask in the first email.
 
 ## ▶ NEW ICON + OPENING (2026-12-26) — needs a look on real phones
 

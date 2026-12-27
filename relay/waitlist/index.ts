@@ -4,7 +4,8 @@
 const SITE = 'https://leoprasanna.github.io';
 const TABLE = '44327e47-76e1-8119-9663-000b6d332109'; // useless without the key
 const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else'];
-const TEST = ['iPhone', 'Android', 'No thanks'];
+const TEST = ['iPhone', 'Android', 'No thanks']; // the page no longer asks for this, a phone, a place or a wish; they still work if it does again
+const PRO = ['₹100', '$5'];
 
 const reply = (status: number, body: unknown, more = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': SITE, vary: 'origin', ...more } });
@@ -51,12 +52,12 @@ async function count() {
 async function join(raw: string) {
   const form = new URLSearchParams(raw), get = (k: string) => (form.get(k) ?? '').trim();
   if (get('website')) return reply(200, { ok: true }); // only a bot fills in the hidden field
-  const name = get('name'), email = get('email'), phone = get('phone'), saves = get('saves'), test = get('test'), want = get('want'), place = get('place');
+  const name = get('name'), email = get('email'), phone = get('phone'), saves = get('saves'), test = get('test'), pro = get('pro'), want = get('want'), place = get('place');
   if (!name || name.length > 60) return reply(400, { say: 'Please check your first name.' });
   if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return reply(400, { say: 'Please check your email address.' });
   if (phone && !/^\+?[\d\s().-]{6,24}$/.test(phone)) return reply(400, { say: 'Please check your phone number, or leave it empty.' });
   if (want.length > 1000 || place.length > 100) return reply(400, { say: 'One of your answers is too long.' });
-  if ((saves && !SAVES.includes(saves)) || (test && !TEST.includes(test))) return reply(400, { say: 'Please pick one of the choices shown.' });
+  if ((saves && !SAVES.includes(saves)) || (test && !TEST.includes(test)) || (pro && !PRO.includes(pro))) return reply(400, { say: 'Please pick one of the choices shown.' });
   const from = /^[a-z]{1,20}(-[a-z]{1,20})?$/.test(get('from')) ? get('from') : 'general';
   const text = (s: string) => [{ text: { content: s } }];
   await notion('pages', {
@@ -67,6 +68,7 @@ async function join(raw: string) {
       ...(want && { 'Wants from the app': { rich_text: text(want) } }),
       ...(place && { 'City and country': { rich_text: text(place) } }),
       ...(test && { 'Wants to test': { select: { name: test } } }),
+      ...(pro && { 'Would pay': { select: { name: pro } } }),
       ...(phone && { Phone: { phone_number: phone } }),
     },
   });
