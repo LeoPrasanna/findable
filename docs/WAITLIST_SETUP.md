@@ -1,6 +1,6 @@
 # Waitlist: how it works and what to set up
 
-    site/join (GitHub Pages) ──form──> supabase/functions/waitlist (the relay) ──> Notion "Findable waitlist"
+    site/join (GitHub Pages) ──form──> relay/waitlist (the relay) ──> Notion "Findable waitlist"
 
 People type on our page, press the button, and a row appears in Notion. No logins. The relay exists only
 because a public page can't hold the Notion key. It runs on Supabase, not Render, because Render's free
@@ -22,8 +22,11 @@ Don't rename or delete the table's columns: the relay saves into them by name. "
 
 ## 2. The relay
 
-Deploy `supabase/functions/waitlist/index.ts` as `waitlist` with JWT checking **off** (visitors have no
-account). Its check: `node --experimental-strip-types supabase/functions/waitlist/index.test.mjs`.
+Deploy `relay/waitlist/index.ts` as `waitlist` with JWT checking **off** (visitors have no
+account). Its check: `node --experimental-strip-types relay/waitlist/index.test.mjs`.
+
+⚠️ Keep it out of a folder called `supabase/`. The Supabase GitHub integration watches that folder and is
+linked to PRODUCTION (docs/ENVIRONMENTS.md), so a merge could deploy it there. Deploy by hand to `savehere-dev`.
 
 It accepts sign-ups only from our site's address (`SITE` in the file: change it with the domain), checks
 every answer, and allows 20 tries per network in ten minutes. If Notion doesn't answer, the person sees

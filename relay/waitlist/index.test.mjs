@@ -1,4 +1,4 @@
-// node --experimental-strip-types supabase/functions/waitlist/index.test.mjs   (Notion is a stand-in; nothing leaves this computer)
+// node --experimental-strip-types relay/waitlist/index.test.mjs   (Notion is a stand-in; nothing leaves this computer)
 import assert from 'node:assert/strict';
 let serve, token = 'test', calls = [], answers = [];
 globalThis.Deno = { env: { get: () => token }, serve: h => { serve = h; } };
