@@ -19,7 +19,7 @@ a key in this repo: it is public.
    **`NOTION_TOKEN`**. Nowhere else.
 
 Don't rename or delete the table's columns: the relay saves into them by name. "Would pay" holds the early
-Pro price someone said yes to (₹100 or $5). "Status" is ours to change.
+Pro price someone said yes to (₹100, €5 or $5). "Status" is ours to change.
 
 ## 2. The relay
 
@@ -57,7 +57,7 @@ back from: until it is chosen, plan for 23 March, which means 17 January (65 day
 
 ## Before money is taken
 
-- The price is in `site/join/index.html` ($5, and ₹100 when the phone's clock is set to India), in `PRO` in the relay,
+- The price is in `site/join/index.html` (₹100 in India, €5 in the EU and the UK, $5 elsewhere, by the country they pick), in `PRO` in the relay,
   and in `site/terms.html`. The page says "the first 100 people who pay": stop at 100.
 - Pick the payment company, name it in `site/privacy.html` section 4, and email the link to the list.
 - The same Pro must also be on sale inside the app, or Apple won't allow it to be used there.

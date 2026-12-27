@@ -5,7 +5,7 @@ const SITE = 'https://leoprasanna.github.io';
 const TABLE = '44327e47-76e1-8119-9663-000b6d332109'; // useless without the key
 const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else']; // the last one left the page for a box to type in; a page opened before that can still send it
 const TEST = ['iPhone', 'Android', 'No thanks'];
-const PRO = ['₹100', '$5'];
+const PRO = ['₹100', '€5', '$5'];
 
 const reply = (status: number, body: unknown, more = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': SITE, vary: 'origin', ...more } });
