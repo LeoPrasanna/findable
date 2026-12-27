@@ -6,7 +6,7 @@
 <title>Findable: find the reels you saved</title>
 <meta name="description" content="Findable keeps your saved reels, shorts and posts in one place, and finds the right one when you ask. Join the waitlist.">
 <!-- The card people see when the link is shared. These two need the full address: change them with the domain. -->
-<meta property="og:title" content="You saved it. Now find it.">
+<meta property="og:title" content="Can’t remember where you saved that reel?">
 <meta property="og:description" content="Findable keeps your saved reels, shorts and posts in one place. Join the waitlist.">
 <meta property="og:url" content="https://leoprasanna.github.io/findable/join/">
 <meta property="og:image" content="https://leoprasanna.github.io/findable/join/media/card.jpg">
@@ -19,127 +19,102 @@
      Where each value comes from: docs/WAITLIST_SETUP.md -->
 <main>
 <div class="w">
-  <div class="top"><img src="media/icon.png" alt=""><span>Findable</span><a href="#founding">Founding price</a></div>
+  <div class="top"><img src="media/icon.png" alt=""><span>Findable</span><a href="#questions">Questions</a></div>
   <div class="hero">
     <div>
-      <h1 id="hook">You saved it. Now find it.</h1>
-      <p class="lead" id="sub">Findable keeps your saved reels, shorts and posts in one place. Ask in your own words and it finds the right one.</p>
+      <h1 id="hook">Can’t remember where you saved that reel?</h1>
+      <p class="lead">You save reels on Instagram, shorts on YouTube and posts on LinkedIn. A few days later, you’ve forgotten which app it was in and what it was called.</p>
+      <p class="lead fix">Findable keeps them all in one place. Type what you remember, like “<span id="like">that quick pasta</span>”, and it finds the one.</p>
+      <button class="see" id="see" aria-haspopup="dialog"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline aria-hidden="true"></video><span><b>See how it works</b>4 short clips</span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></i></button>
+    </div>
+    <div>
       <form id="join">
         <label>First name<input name="name" autocomplete="given-name" maxlength="60" required></label>
         <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
-        <p class="rest">The rest is optional. It helps us build the right thing.</p>
-        <fieldset><legend>What do you save most?</legend><div class="chips"><label><input type="radio" name="saves" value="Recipes"><span>Recipes</span></label><label><input type="radio" name="saves" value="Workouts"><span>Workouts</span></label><label><input type="radio" name="saves" value="Travel"><span>Travel</span></label><label><input type="radio" name="saves" value="Work and learning"><span>Work and learning</span></label><label><input type="radio" name="saves" value="Something else"><span>Something else</span></label></div></fieldset>
-        <label>What do you want from this app?<textarea name="want" rows="3" maxlength="1000"></textarea></label>
-        <label>City and country<input name="place" maxlength="100"></label>
-        <fieldset><legend>Want to test it before launch?</legend><div class="chips"><label><input type="radio" name="test" value="iPhone"><span>iPhone</span></label><label><input type="radio" name="test" value="Android"><span>Android</span></label><label><input type="radio" name="test" value="No thanks"><span>No thanks</span></label></div></fieldset>
-        <label>Phone, only for a message on launch day<input name="phone" type="tel" autocomplete="tel" maxlength="24"></label>
+        <fieldset><legend>What sort of reels do you save most?</legend><div class="chips"><label><input type="radio" name="saves" value="Recipes"><span>Recipes</span></label><label><input type="radio" name="saves" value="Workouts"><span>Workouts</span></label><label><input type="radio" name="saves" value="Travel"><span>Travel</span></label><label><input type="radio" name="saves" value="Work and learning"><span>Work and learning</span></label><label><input type="radio" name="saves" value="Something else"><span>Something else</span></label></div></fieldset>
         <input type="hidden" name="from" id="source" value="general">
         <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="oops" id="oops" role="alert" hidden></p>
-        <button class="b">Join the waitlist</button>
+        <button class="b go"><span>Join the waitlist</span></button>
         <small>Free. You’re agreeing to get emails about Findable, and you can leave with one tap from any of them. <a href="../privacy.html#waitlist">What we do with your details</a></small>
+        <p class="count" id="count" hidden><b></b> people waiting</p>
+        <div class="offer">
+          <h2>Want Pro early?</h2>
+          <p class="price"><b class="now">$5</b> for 3 months</p>
+          <p>Paid once, and it doesn’t renew. The planned price after launch is <span id="later">$21</span> for the same 3 months. Only for the first 100 people who pay.</p>
+          <button class="b" id="early" name="pro" value="$5"><span>Join, and I’d pay <span class="now">$5</span></span></button>
+          <small>Nothing to pay today. We’ll email you when you can. <a href="../terms.html#early">Refunds and terms</a></small>
+        </div>
       </form>
-      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p>We’ll email you 65, 45 and 30 days before launch, and on the day. If you want out sooner, write to us and we’ll delete your details.</p></div>
-      <p class="count" id="count" hidden><b></b> people waiting</p>
+      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>We’ll email you when you can pay for early Pro. Nothing is owed until then.</p><p>We’ll write 65, 45 and 30 days before launch, and on the day. If you want out sooner, write to us and we’ll delete your details.</p></div>
     </div>
-    <div class="pic"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline aria-label="Someone asks for a quick pasta, and Findable brings up the reel they saved"></video></div>
   </div>
 </div>
+
+<section id="questions"><div class="w">
+  <h2>Questions</h2>
+  <details open><summary>How does it find a reel if I don’t know its name?</summary><p>When you save a reel, Findable reads its text. Later you type whatever you remember, and it looks through everything you saved. If it can’t read a post, it tells you instead of guessing.</p></details>
+  <details><summary>Which apps can I save from?</summary><p>Instagram, YouTube, TikTok, LinkedIn, Facebook and Threads. You tap share and pick Findable. We never ask for your password to any of them.</p></details>
+  <details><summary>Is it free?</summary><p>Yes, there is a free plan with 50 saves. Pro gives you 1,000 saves and 20 AI actions a day, and lets you import your old saves.</p></details>
+  <details><summary>How does the early price work?</summary><p>You pay <span class="now">$5</span> once, before launch, and your 3 months of Pro start on launch day. You can have a full refund any time before launch. If we never launch, everyone gets their money back.</p></details>
+  <details><summary>When does it launch?</summary><p>Planned for 23 March 2027, on iPhone and Android. The app is built and already running on test phones.</p></details>
+  <details><summary>What do you do with my email?</summary><p>We send news about Findable and nothing else. We never sell it. Every email has an unsubscribe link, and if you write to us we delete your details.</p></details>
+</div></section>
+</main>
+<dialog id="tour" aria-label="How the app works">
+  <div class="bar"><span id="step">1 of 4</span><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="steps" id="steps">
+    <div><div class="pic"><video src="media/share.mp4" poster="media/share.jpg" muted loop playsinline preload="none" aria-label="A reel being shared to Findable"></video></div><h3>Share it</h3><p>Tap share in the app you’re in and pick Findable. You don’t have to leave.</p></div>
+    <div><div class="pic"><video src="media/sort.mp4" poster="media/sort.jpg" muted loop playsinline preload="none" aria-label="Saved posts sorted into recipes, workouts and travel"></video></div><h3>It gets sorted</h3><p>Findable reads the post’s text, writes a short summary and files it.</p></div>
+    <div><div class="pic"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline preload="none" aria-label="Someone asks for a quick pasta, and Findable brings up the reel they saved"></video></div><h3>Ask for it</h3><p>Type what you remember. You don’t need the name, or the app it was in.</p></div>
+    <div><div class="pic"><video src="media/cook.mp4" poster="media/cook.jpg" muted loop playsinline preload="none" aria-label="A recipe reel turned into ingredients and steps"></video></div><h3>Use it</h3><p>A recipe reel becomes ingredients and steps. A gym reel becomes a workout with a rest timer.</p></div>
+  </div>
+  <button class="b" id="next" autofocus>Next</button>
+</dialog>
+<div class="w"><footer><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="mailto:findable.support.app@gmail.com">findable.support.app@gmail.com</a></footer></div>
 <script>
 // One page, one headline per audience. Links say who they are for and where they were posted:
 // ?for=cooks&at=insta. Sign-ups per headline are the real vote on who to build for.
 {
   const q = new URLSearchParams(location.search), word = k => /^[a-z]{1,20}$/.test(q.get(k) || '') ? q.get(k) : '';
-  const line = {
-    cooks: ['Cook from the reels you saved.', 'No more scrolling to find that recipe. Findable keeps your saved reels in one place and turns them into ingredients and steps.'],
-    learners: ['Find that post again.', 'Findable keeps what you saved on YouTube and LinkedIn in one place, so you don’t have to remember where you saw it.'],
-  }[word('for')];
-  if (line) [hook.textContent, sub.textContent] = line;
+  const line = { cooks: ['Can’t find that recipe you saved?', 'that quick pasta'], learners: ['Can’t find that post you saved?', 'that interview tip'] }[word('for')];
+  if (line) [hook.textContent, like.textContent] = line;
   source.value = [line ? word('for') : 'general', word('at')].filter(Boolean).join('-');
 }
-</script>
-
-<section><div class="w">
-  <h2>Saving takes a second. Finding it again doesn’t.</h2>
-  <p>The pasta is in Instagram, the workout is in YouTube, and that career advice is somewhere in LinkedIn. Each app keeps its own pile. Before you can look for something, you have to remember where you saw it.</p>
-</div></section>
-
-<section><div class="w">
-  <h2>How it works</h2>
-  <div class="three">
-    <div><div class="pic"><video src="media/share.mp4" poster="media/share.jpg" muted loop playsinline preload="none" aria-label="A reel being shared to Findable"></video></div><h3>Share it</h3><p>Tap share in the app you’re in and pick Findable. You don’t have to leave.</p></div>
-    <div><div class="pic"><video src="media/sort.mp4" poster="media/sort.jpg" muted loop playsinline preload="none" aria-label="Saved posts sorted into recipes, workouts and travel"></video></div><h3>It gets sorted</h3><p>Findable reads the post’s text, writes a short summary and files it.</p></div>
-    <div><div class="pic"><video src="media/cook.mp4" poster="media/cook.jpg" muted loop playsinline preload="none" aria-label="A recipe reel turned into ingredients and steps"></video></div><h3>Use it</h3><p>A recipe reel becomes ingredients and steps. A gym reel becomes a workout with a rest timer.</p></div>
-  </div>
-  <p>Works with links from Instagram, YouTube, TikTok, LinkedIn, Facebook and Threads.</p>
-</div></section>
-
-<section><div class="w">
-  <h2>Behind the scenes</h2>
-  <p>The app is built and already running on test phones. Here is what goes into it.</p>
-  <div class="facts">
-    <div><b>444</b><p>reviews of similar apps read, to learn what they get wrong</p></div>
-    <div><b>400+</b><p>automatic checks on our server every time we change it</p></div>
-    <div><b>6</b><p>apps you can save from. If a post can’t be read, Findable says so instead of guessing</p></div>
-  </div>
-</div></section>
-
-<section id="founding"><div class="w"><div class="offer">
-  <div>
-    <h2>100 founding places</h2>
-    <p>Pay once and get a full year of Pro from launch day. The waitlist gets the first chance: we’ll email you when they open.</p>
-    <ul><li>1,000 saves and 20 AI actions a day</li><li>Import your old saves</li><li>First in when test places open</li><li>Full refund any time before launch</li></ul>
-    <a class="b" href="#join">Join the waitlist</a>
-  </div>
-  <div>
-    <div class="price">₹499</div>
-    <p>for one year, paid once. It doesn’t renew.</p>
-    <p>At the planned launch price, the same year is ₹1,314 in India: ₹99 a month for six months, then ₹120. Elsewhere it starts at $7 a month. <a href="../terms.html#founding">The small print</a></p>
-  </div>
-</div></div></section>
-
-<section><div class="w">
-  <h2>What happens to your details</h2>
-  <ul class="list">
-    <li><b>What we use them for:</b> news about Findable, and nothing else.</li>
-    <li><b>Who sees them:</b> us, and the services that send our email and store your answers. They are never sold or shared for ads.</li>
-    <li><b>How to leave:</b> every email has an unsubscribe link. Write to us and we delete your waitlist details.</li>
-    <li><b>In the app:</b> we never ask for your Instagram or YouTube password.</li>
-  </ul>
-</div></section>
-
-<section><div class="w">
-  <h2>Questions</h2>
-  <details open><summary>When does it launch?</summary><p>Planned for 23 March 2027. We’ll write 65, 45 and 30 days before, and on the day.</p></details>
-  <details><summary>Do I have to pay?</summary><p>No. There is a free plan with 50 saves. A founding place is for people who already know they want more.</p></details>
-  <details><summary>What if you never launch?</summary><p>Everyone who paid gets a full refund.</p></details>
-  <details><summary>Can I try it before launch?</summary><p>Yes. Pick iPhone or Android in the form, and we’ll invite you when test places open.</p></details>
-  <details><summary>Can it read private posts?</summary><p>No. It reads only what is public. For anything else you can paste the text yourself.</p></details>
-  <a class="b" href="#join">Join the waitlist</a>
-</div></section>
-</main>
-<div class="w"><footer><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="mailto:findable.support.app@gmail.com">findable.support.app@gmail.com</a></footer></div>
-<script>
+// India has its own price. The clock's time zone is enough to show it, and asks nobody anything.
+if (/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) {
+  document.querySelectorAll('.now').forEach(e => e.textContent = '₹100'); early.value = '₹100'; later.textContent = '₹297';
+}
+// The app clips, one at a time.
+{
+  const at = () => Math.round(steps.scrollLeft / steps.clientWidth), last = () => at() === steps.children.length - 1;
+  see.onclick = () => { tour.showModal(); steps.scrollTo({ left: 0, behavior: 'instant' }); };
+  steps.onscroll = () => { step.textContent = `${at() + 1} of ${steps.children.length}`; next.textContent = !last() ? 'Next' : join.hidden ? 'Done' : 'Join the waitlist'; };
+  next.onclick = () => { if (!last()) return steps.scrollTo({ left: (at() + 1) * steps.clientWidth }); tour.close(); if (!join.hidden) join.elements.name.focus(); };
+  shut.onclick = () => tour.close();
+  tour.onclick = e => { if (e.target === tour) tour.close(); };
+}
 // The relay that saves to Notion: relay/waitlist. The page never sees Notion's key.
 const relay = 'https://ymclmbmmwtczspnmccsy.supabase.co/functions/v1/waitlist';
 join.onsubmit = async e => {
   e.preventDefault();
-  const button = join.querySelector('button'), fail = text => { oops.textContent = text; oops.hidden = false; };
-  button.disabled = true; button.textContent = 'Saving…'; oops.hidden = true;
+  const button = e.submitter ?? join.querySelector('.go'), was = button.innerHTML, all = join.querySelectorAll('button'), fail = text => { oops.textContent = text; oops.hidden = false; oops.scrollIntoView({ block: 'center' }); };
+  const body = new URLSearchParams(new FormData(join)); if (button.name) body.set(button.name, button.value);
+  all.forEach(b => b.disabled = true); button.innerHTML = '<span>Saving…</span>'; oops.hidden = true;
   try {
-    const r = await fetch(relay, { method: 'POST', body: new URLSearchParams(new FormData(join)), signal: AbortSignal.timeout(20000) });
+    const r = await fetch(relay, { method: 'POST', body, signal: AbortSignal.timeout(20000) });
     const { ok, say } = await r.json();
-    if (ok) { done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); }
+    if (ok) { done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; paid.hidden = !button.name; join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); }
     else fail(say);
   } catch { fail('That didn’t save. Check your connection and press the button again.'); }
-  button.disabled = false; button.textContent = 'Join the waitlist';
+  all.forEach(b => b.disabled = false); button.innerHTML = was;
 };
 // The relay answers 0 until 50 people have joined: "3 people waiting" puts people off.
 fetch(relay).then(r => r.json()).then(({ n }) => { if (n) { count.firstElementChild.textContent = n.toLocaleString('en'); count.hidden = false; } }).catch(() => {});
 // A video plays only while it is on screen, stops when tapped, and never starts for someone who asked for less motion.
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const seen = new IntersectionObserver(all => all.forEach(({ target: v, isIntersecting: on }) => on && !v.stopped ? v.play().catch(() => {}) : v.pause()), { threshold: .3 });
-  document.querySelectorAll('video').forEach(v => { seen.observe(v); v.onclick = () => (v.stopped = !v.paused) ? v.pause() : v.play(); });
+  document.querySelectorAll('video').forEach(v => { seen.observe(v); if (v.closest('dialog')) v.onclick = () => (v.stopped = !v.paused) ? v.pause() : v.play(); });
 }
 </script>
 </body>

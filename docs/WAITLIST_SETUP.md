@@ -18,7 +18,8 @@ a key in this repo: it is public.
 4. Copy the API token into Supabase: the staging project → Edge Functions → Secrets → name
    **`NOTION_TOKEN`**. Nowhere else.
 
-Don't rename or delete the table's columns: the relay saves into them by name. "Status" is ours to change.
+Don't rename or delete the table's columns: the relay saves into them by name. "Would pay" holds the early
+Pro price someone said yes to (₹100 or $5). "Status" is ours to change.
 
 ## 2. The relay
 
@@ -37,10 +38,7 @@ and fails, which emails you, if the relay can't reach Notion.
 
 ## 3. You (left out for now, owner's choice 2026-12-27)
 
-To add it, paste this after the `facts` block in `site/join/index.html` and fill in the three values. The
-photo goes in `site/join/media/`: square, at least 160 pixels wide. The story is two lines, your own words.
-
-    <div class="who"><img src="media/SET_PHOTO" alt=""><div><h3>SET_NAME, developer for 10 years</h3><p>SET_STORY</p></div></div>
+The short page has no place for it yet. When you want it, send a name, a square photo and two lines.
 
 ## 4. Links to post
 
@@ -58,6 +56,8 @@ Dates for a launch on Tuesday 23 March 2027: 17 January (65 days), 6 February (4
 
 ## Before money is taken
 
+- The price is in `site/join/index.html` ($5, and ₹100 when the phone's clock is set to India), in `PRO` in the relay,
+  and in `site/terms.html`. The page says "the first 100 people who pay": stop at 100.
 - Pick the payment company, name it in `site/privacy.html` section 4, and email the link to the list.
 - The same Pro must also be on sale inside the app, or Apple won't allow it to be used there.
 - Turn Pro on by hand for the account each person names. Someone who used Apple's "Hide My Email" has a
