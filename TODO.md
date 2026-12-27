@@ -48,13 +48,11 @@ because a pause is reversible. A deletion would not have been.
 
 ---
 
-## ▶ WAITLIST (2026-12-27): page public, short version waiting for approval
+## ▶ WAITLIST (2026-12-27): short page public
 
 `site/join/`, set up from `docs/WAITLIST_SETUP.md`. Planned launch: Tuesday 23 March 2027, so the page
 has to be live before 17 January, the first reminder.
 
-- [ ] **Publish the short page (branch `feat/waitlist-short`), in this order:** add the "Would pay" column in Notion,
-  deploy the relay, then merge. The other way round, the relay drops the answer or fails to save.
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [ ] 🔴 👤 **Brevo and a domain by 17 January**, for the reminders. Notion can't send email.

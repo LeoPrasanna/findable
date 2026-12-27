@@ -29,6 +29,7 @@ input { font: inherit; font-weight: 400; font-size: 17px; width: 100%; padding: 
 small { font-size: 14px; color: #666; line-height: 1.5 }
 fieldset { border: 0; padding: 0; min-width: 0 }
 legend { padding: 0; margin-bottom: 8px }
+legend span { font-weight: 400; color: #666 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; position: relative }
 .chips label { display: block; font-weight: 400; font-size: 16px }
 .chips input { position: absolute; opacity: 0; width: 1px; padding: 0 }
@@ -38,7 +39,7 @@ legend { padding: 0; margin-bottom: 8px }
 .oops { color: #a3260c; font-size: 15px }
 .b:disabled { opacity: .55; cursor: default }
 .done { padding: 26px; background: #f2f2f2; border-radius: 20px }
-.done p { margin-top: 12px }
+.done p { margin-top: 12px; overflow-wrap: anywhere }
 .done:focus { outline: 0 }
 .trap { position: absolute; left: -9999px }
 details { border-bottom: 1px solid #e3e3e3; padding: 18px 0 }
@@ -47,7 +48,22 @@ details p { margin-top: 8px; max-width: 40em }
 [hidden] { display: none !important }
 footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; border-top: 1px solid #e3e3e3; font-size: 15px }
 .lead.fix { color: #000 }
-.count b { font-size: 22px; letter-spacing: -.03em; color: #000 }
+
+/* Who has joined: saved cards in the app's colours, then an empty spot for whoever is reading. */
+.count { min-height: 80px; margin-bottom: 20px; padding: 13px 15px; display: flex; align-items: center; gap: 14px; border-radius: 20px }
+.count:not(:empty) { background: #FFF1EA }
+.count:has(.you) { cursor: pointer }
+.count b { font-size: 32px; letter-spacing: -.04em; line-height: 1; display: inline-block; transform-origin: 50% 80%; font-variant-numeric: tabular-nums }
+.count strong { font-size: 20px; font-weight: 600; letter-spacing: -.02em }
+.count small { display: block; font-weight: 600; color: #8a3510 }
+.cards { display: flex; flex: none; padding-left: 11px }
+.cards i { position: relative; width: 28px; height: 40px; margin-left: -11px; border-radius: 8px; border: 2px solid #FFF1EA; background: var(--c); display: grid; place-items: center; transform: rotate(calc((var(--k) - 1) * 5deg)) }
+.cards i::before { content: ''; border: solid #0000; border-width: 5px 0 5px 8px; border-left-color: #fff }
+.cards i:nth-child(1) { --c: #D6336C } .cards i:nth-child(2) { --c: #0F6E56 } .cards i:nth-child(3) { --c: #3B6DB5 }
+.cards .you { margin-left: 3px; transform: none }
+.cards .you:first-child { margin-left: -11px }
+.cards .you { background: #fff; border: 2px dashed #E96B34 }
+.cards .you::before { content: '+'; border: 0; font: 600 20px/1 Inter, sans-serif; color: #B4431A }
 
 /* The two things to press have an ember light on them: the clips, and the join button. */
 .see { font: inherit; font-size: 15px; color: #555; text-align: left; width: 100%; max-width: 440px; margin-top: 28px; padding: 10px 14px 10px 10px; display: flex; align-items: center; gap: 14px; background: #fff; border: 2px solid #E96B34; border-radius: 22px; cursor: pointer }
@@ -81,6 +97,7 @@ dialog .b { width: 100%; margin-top: 20px }
 html:has(dialog[open]) { overflow: hidden }
 
 @media (min-width: 861px) { .hero > :first-child { position: sticky; top: 36px } }
+@media (max-width: 350px) { .cards i:nth-child(n+2):not(:last-child) { display: none } }
 @media (max-width: 860px) {
   section { padding: 48px 0 }
   .hero { grid-template-columns: 1fr; gap: 34px; padding: 10px 0 44px }
@@ -91,11 +108,21 @@ html:has(dialog[open]) { overflow: hidden }
   .see i svg { animation: beat 2.4s ease-in-out infinite }
   .go::before { animation: turn 3.6s linear infinite }
   dialog[open] { animation: rise .35s cubic-bezier(.05, .7, .1, 1) }
+  .count:not(.in) > * { opacity: 0 }
+  .count.in { animation: rise .4s cubic-bezier(.05, .7, .1, 1) }
+  .in i { animation: pop .5s cubic-bezier(.175, .885, .32, 1.4) calc(var(--k) * .13s + .1s) both, hop 4.5s ease-in-out calc(var(--k) * .12s + 1.8s) infinite }
+  .in .you { animation: pop .5s cubic-bezier(.175, .885, .32, 1.4) calc(var(--k) * .13s + .1s) both, call 1.5s ease-in-out calc(var(--k) * .13s + .7s) infinite }
+  .in .cards ~ span > :is(b, strong) { display: inline-block; animation: bump .5s cubic-bezier(.175, .885, .32, 1.275) 1.05s }
+  .count:has(+ form:invalid:focus-within) i { animation-play-state: running, paused }
   /* Nothing moves beside someone who is typing. The button lights up again once the form is ready to send. */
   form:invalid:focus-within .go::before { animation-play-state: paused }
 }
 @keyframes ring { from { transform: none; opacity: .55 } 70%, to { transform: scale(1.75); opacity: 0 } }
 @keyframes beat { 0%, 40%, to { transform: none } 12% { transform: scale(1.18) } }
 @keyframes turn { to { transform: rotate(1turn) } }
+@keyframes pop { from { opacity: 0; scale: .3; translate: 0 14px } }
+@keyframes hop { 0%, 14%, to { translate: 0 } 7% { translate: 0 -9px } }
+@keyframes call { 50% { scale: 1.14; box-shadow: 0 0 0 6px #E96B3433 } }
+@keyframes bump { 45% { scale: 1.28 } }
 @keyframes rise { from { transform: translateY(24px); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { html, .steps { scroll-behavior: auto } }

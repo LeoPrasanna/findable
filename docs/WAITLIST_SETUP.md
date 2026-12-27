@@ -31,7 +31,7 @@ linked to PRODUCTION (docs/ENVIRONMENTS.md), so a merge could deploy it there. D
 
 It accepts sign-ups only from our site's address (`SITE` in the file: change it with the domain), checks
 every answer, and allows 20 tries per network in ten minutes. If Notion doesn't answer, the person sees
-"That didn't save" and keeps what they typed. The count shows from 50 people, counted by email address.
+"That didn't save" and keeps what they typed. The page shows the real number of people who joined, counted by email address, up to a minute late.
 
 If the Supabase project is paused, nobody can join. `.github/workflows/waitlist-check.yml` wakes it once a day
 and fails, which emails you, if the relay can't reach Notion.
