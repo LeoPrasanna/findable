@@ -240,7 +240,10 @@ savehere/
 │   └── services/                  # api.ts (typed client), todoDates.ts + todoSettings.ts, …
 ├── docs/
 │   ├── CONTEXT.md                 # architecture + decisions handoff
-│   └── REMOTE_DEV.md              # Codespaces + Claude Code setup guide
+│   ├── REMOTE_DEV.md              # Codespaces + Claude Code setup guide
+│   └── WAITLIST_SETUP.md          # the waitlist page, its relay to Notion, and what to set up
+├── site/                          # GitHub Pages: support, privacy, terms, join/ (the waitlist)
+├── supabase/functions/waitlist/   # saves waitlist sign-ups into Notion
 ├── CLAUDE.md                      # project instructions for Claude Code
 ├── TODO.md                        # open work only — the release gate
 ├── docs/SHIPPED.md                 # what's done + why: decisions, rejected options, traps

@@ -70,6 +70,7 @@ Thumbs.db
 # ── yt-dlp temp downloads ───────────────────────────────────
 downloads/
 *.mp4
+!site/join/media/*.mp4
 *.mp3
 *.wav
 *.webm
