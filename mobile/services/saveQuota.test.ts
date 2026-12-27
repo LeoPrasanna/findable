@@ -4,7 +4,7 @@
  * @expo/fingerprint hashes package.json's scripts block. See mobile/AGENTS.md.
  */
 import assert from 'node:assert/strict';
-import { quotaAlert, trialIntro, saveQuota } from './saveQuota.ts';
+import { quotaAlert, trialDaysLeft, trialIntro, saveQuota } from './saveQuota.ts';
 
 // ── The real caps: 50 free, 500 trial/pro ────────────────────────────────────
 // FREE
@@ -128,5 +128,9 @@ assert.match(trialIntro(TRIAL), /10 days: 100 saves and 10 AI actions a day, no 
 for (const missing of [null, {}, { ...TRIAL, tier: 'pro' }, { ...TRIAL, limit: undefined }, { ...TRIAL, saves: { limit: null } }]) {
   assert.doesNotMatch(trialIntro(missing).replace('10 days', ''), /\d|undefined|null/, 'no server numbers, no claims');
 }
+
+// ── what is left of a trial never rounds up ─────────────────────────────────
+const NOW = Date.UTC(2026, 11, 27), left = (h: number) => trialDaysLeft(new Date(NOW + h * 36e5).toISOString(), NOW);
+assert.deepEqual([240, 47, 25, 23, 1].map(left), ['10 days', '1 day', '1 day', 'a few hours', 'a few hours']);
 
 console.log('saveQuota: ok');

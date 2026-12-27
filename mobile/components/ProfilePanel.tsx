@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, Reel, Usage, UsageLog } from '../services/api';
 import { getCachedUsage, refreshUsage, onUsage } from '../services/usageCache';
 import { resumesAtSentence } from '../services/quotaReset';
+import { trialDaysLeft } from '../services/saveQuota';
 import { shareKeyReady, ensureShareKey, clearShareKey } from '../services/shareKey';
 import { Pressable } from './Pressable';
 import { Icon } from './Icon';
@@ -17,7 +18,7 @@ import { clearSaveCount } from '../services/saveCount';
 import { clearNotes } from '../services/notifyStore';
 import { NotificationCentre } from './NotificationCentre';
 import {
-  colors, spacing, font, tracking, typeface, themed,
+  colors, spacing, font, radius, tracking, typeface, themed,
   SchemePreference, getSchemePreference, setScheme,
 } from '../constants/theme';
 
@@ -33,15 +34,6 @@ const SCHEMES: { key: SchemePreference; label: string }[] = [
   { key: 'dark', label: 'Dark' },
   { key: 'system', label: 'System' },
 ];
-
-/** "3 days" / "1 day" / "a few hours" from an ISO end date. */
-function trialDaysLeft(endsAt: string): string {
-  const ms = new Date(endsAt).getTime() - Date.now();
-  const days = Math.floor(ms / 86400000);
-  if (days >= 2) return `${days} days`;
-  if (days === 1) return '1 day';
-  return 'a few hours';
-}
 
 interface Props {
   visible: boolean;
@@ -182,11 +174,17 @@ export function ProfilePanel({ visible, onClose, reels, showAsk = true, total: t
     </View>
   );
 
-  const NavRow = ({ label, path }: { label: string; path: string }) => (
+  /** `pro`: greyed and labelled, and still opens. The page behind it says what Pro gets you. */
+  const NavRow = ({ label, path, pro = false }: { label: string; path: string; pro?: boolean }) => (
     <>
-      <Pressable style={styles.row} onPress={() => go(path)}>
-        <Body tone="primary" style={styles.rowLabel}>{label}</Body>
-        <Icon name="chevron-right" size={15} color={colors.textTertiary} />
+      <Pressable style={styles.row} onPress={() => go(path)} accessibilityLabel={pro ? `${label}, part of Pro` : undefined}>
+        <Body tone="primary" style={[styles.rowLabel, pro && styles.rowLocked]}>{label}</Body>
+        {pro ? (
+          <View style={styles.proTag}>
+            <Icon name="lock-closed" size={10} color={colors.textPrimary} />
+            <Label tone="ink">Pro</Label>
+          </View>
+        ) : <Icon name="chevron-right" size={15} color={colors.textTertiary} />}
       </Pressable>
       <Rule />
     </>
@@ -464,7 +462,7 @@ export function ProfilePanel({ visible, onClose, reels, showAsk = true, total: t
             {showAsk && <NavRow label="Ask your library" path="/ask" />}
             <NavRow label="Search your library" path="/search" />
             <NavRow label="Rediscover saves" path="/rediscover" />
-            <NavRow label="Import your saves" path="/import" />
+            <NavRow label="Import your saves" path="/import" pro={usage?.features?.import === false} />
             <NavRow label="What you can do" path="/help" />
 
             {/* ── Settings ── */}
@@ -700,6 +698,12 @@ const styles = themed(() => StyleSheet.create({
     gap: spacing.md,
   },
   rowLabel: { flex: 1, fontSize: font.md },
+  rowLocked: { color: colors.textTertiary },
+  proTag: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: spacing.sm, paddingVertical: 3,
+    borderRadius: radius.full, borderWidth: 1, borderColor: colors.borderLight,
+  },
   // The switch row carries a second line saying what the state MEANS. "On" and
   // "off" are not self-explanatory for a feature whose whole point is that it
   // leaves no trace.

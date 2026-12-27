@@ -160,6 +160,14 @@ export function trialOverflow(opts: {
   };
 }
 
+/** "3 days" / "1 day" / "a few hours" from an ISO end date. */
+export function trialDaysLeft(endsAt: string, now = Date.now()): string {
+  const days = Math.floor((new Date(endsAt).getTime() - now) / 86400000);
+  if (days >= 2) return `${days} days`;
+  if (days === 1) return '1 day';
+  return 'a few hours';
+}
+
 /**
  * The first-run tour's small print, on its first page.
  *

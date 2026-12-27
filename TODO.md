@@ -921,6 +921,10 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
     trial note left the lock out; the locked-tile popup said "read-only" for saves that can't be
     opened. The server's own refusal said it too, in two copies; both now use
     `library_lock.locked_detail`, which does not offer Pro to someone who already has it.
+  - [x] **Marked "Imported", and locked where it should be** (owner, 2026-12-27): an import is filed
+    under `imported`, not `other`, until its summary gives it a real category; the filter shows only
+    while there is one. Free plan: the menu row is greyed with a Pro label and the lock sits above the
+    guides, which cannot be opened. Trial stays open on purpose, with a line to ask for the file early.
   - [ ] 🔴 **`docs/APP_STORE_LISTING.md` is out of date**: it promises a trial with "unlimited
     saves" (it is 100). Check every claim in it before a store submission.
   - [ ] 🔴👤 **Try it with real exports.** Every parser was written from published file shapes

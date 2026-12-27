@@ -32,6 +32,10 @@ ALLOWED_CATEGORIES = {
     "fashion", "beauty", "travel", "business", "news", "health", "finance",
     "hobby", "shopping", "other",
 }
+# Where an imported save waits until it is summarized, which gives it a real category
+# (owner, 2026-12-27; it said "other"). ⚠️ Not in the set above on purpose: it says where a
+# save came from, so neither a person nor the AI gets to pick it.
+IMPORTED = "imported"
 
 # Every background extraction/summary runs here, and ONLY here.
 #
@@ -612,7 +616,7 @@ def import_reels(body: ImportRequest, user: AuthUser = Depends(get_current_user)
             title=title, uploader=(item.uploader or "").strip() or None,
             # YouTube's is derived from the id, no request made. The rest need a fetch.
             thumbnail_url=(_resolve_thumbnail(url, platform) or None) if platform == "youtube" else None,
-            summary=[], tags=[], category="other", raw_text=text or None,
+            summary=[], tags=[], category=IMPORTED, raw_text=text or None,
             summary_status="indexed", created_at=saved,
         ))
     db.commit()

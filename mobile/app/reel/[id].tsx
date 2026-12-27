@@ -432,7 +432,7 @@ export default function ReelDetailScreen() {
   // exactly the kind of ungrounded output we don't want. Both are an AI action
   // spent for no value. Recategorizing the reel (e.g. a DIY save stuck in
   // "other" → tech/education) re-enables it.
-  const NO_ACTION_CATEGORIES = new Set(['entertainment', 'motivation', 'news', 'other', 'general', '']);
+  const NO_ACTION_CATEGORIES = new Set(['entertainment', 'motivation', 'news', 'other', 'imported', 'general', '']);
   const actionableCategory = !NO_ACTION_CATEGORIES.has((reel.category || '').toLowerCase());
   // Trip Itinerary — travel reels only (server enforces the category with a 422
   // and Pro-only with a 403; this just decides what to render).

@@ -38,6 +38,24 @@ type State =
 
 const saves = (n: number) => `${n} ${n === 1 ? 'save' : 'saves'}`;
 
+/**
+ * ⚠️ SHOWN BEFORE THE GUIDES, NOT AFTER (owner, 2026-12-27). It sat under them, so someone on
+ * the free plan could follow all the steps, wait days for a file, and only then meet the lock.
+ */
+export function ImportLock() {
+  const router = useRouter();
+  return (
+    <View style={styles.lock}>
+      <Text style={styles.head}>Importing is part of Pro</Text>
+      <Body style={styles.copy}>
+        Upgrade first, then ask for your file. Some apps take a few days to send it.
+        Already have one? It will still work.
+      </Body>
+      <FilledButton label="See Pro" trailing="→" onPress={() => router.push('/pro')} />
+    </View>
+  );
+}
+
 /** Pick an export, show what's in it, bring it in. Used by the list and the last guide card. */
 export function ImportFile({ onOpen }: { onOpen?: (open: boolean) => void }) {
   const router = useRouter();
@@ -48,15 +66,7 @@ export function ImportFile({ onOpen }: { onOpen?: (open: boolean) => void }) {
   useEffect(() => { onOpen?.(open); }, [open]);
 
   // Locked only when the server SAYS false, the same rule as the other Pro buttons.
-  if (usage?.features?.import === false) {
-    return (
-      <View style={styles.box}>
-        <Text style={styles.head}>Importing is part of Pro</Text>
-        <Body style={styles.copy}>You can read the guides now and import once you upgrade.</Body>
-        <FilledButton label="See Pro" trailing="→" onPress={() => router.push('/pro')} />
-      </View>
-    );
-  }
+  if (usage?.features?.import === false) return <ImportLock />;
 
   const choose = async () => {
     setState({ at: 'reading', label: 'Reading your file' });
@@ -206,7 +216,7 @@ export function ImportFile({ onOpen }: { onOpen?: (open: boolean) => void }) {
         <Body style={styles.copy}>
           {[
             no_room && `${no_room} didn’t fit your plan’s limit.`,
-            imported && 'They’re filed under the dates you first saved them.',
+            imported && 'They’re filed under the dates you first saved them, and marked Imported until you summarize them.',
           ].filter(Boolean).join(' ')}
         </Body>
         <FilledButton label="Open my library" trailing="→" onPress={openLibrary} />
@@ -225,6 +235,7 @@ export function ImportFile({ onOpen }: { onOpen?: (open: boolean) => void }) {
 
 const styles = themed(() => StyleSheet.create({
   box: { gap: spacing.md },
+  lock: { gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.textPrimary, borderRadius: radius.lg },
   head: {
     color: colors.textPrimary, fontFamily: typeface.display,
     fontSize: font.lg, letterSpacing: tracking.heading,

@@ -63,9 +63,15 @@ def test_imports_without_spending_and_is_repeatable(env):
         yt = db.query(ReelDB).filter(ReelDB.platform == "youtube").one()
         assert (ig.title, ig.uploader, ig.summary_status) == ("Three easy dinners for busy weeks", "cook", "indexed")
         assert ig.created_at == datetime(2023, 11, 14, 22, 13, 20)   # the original save date
+        assert ig.category == yt.category == "imported"
         assert yt.title == "YouTube Video" and "dQw4w9WgXcQ" in yt.thumbnail_url
         assert db.query(AiUsageDB).count() == 0
+        rid = ig.id
     assert queued == []
+    assert client.get("/api/account/usage").json()["imported"] == 2
+    assert len(client.get("/api/reels/?category=imported").json()["items"]) == 2
+    # It says where a save came from, so nobody files one there by hand.
+    assert client.patch(f"/api/reels/{rid}/category", json={"category": "imported"}).status_code == 422
 
 
 def test_a_save_date_in_the_future_is_not_believed(env):
@@ -120,6 +126,8 @@ def test_a_card_with_caption_and_picture_is_summarized_directly(env, monkeypatch
         "summary": ["Bake it"], "tags": [], "category": "cooking", "title": None})
     r = client.post(f"/api/reels/{rid}/summarize")
     assert r.json()["summary_status"] == "ready" and queued == []
+    assert r.json()["category"] == "cooking"                         # no longer "imported"
+    assert client.get("/api/account/usage").json()["imported"] == 0
 
 
 def test_same_post_is_recognised_however_the_link_was_made(env):

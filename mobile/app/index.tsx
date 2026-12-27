@@ -27,9 +27,10 @@ import { PromoTile } from '../components/PromoTile';
 import { promoSlots, promoCards, readDismissed, promoInView, PROMO_ASPECT } from '../services/promoSlot';
 import * as haptics from '../services/haptics';
 import { Avatar } from '../components/Avatar';
-import { colors, spacing, font, radius, tracking, typeface, categoryMeta, CATEGORY_OPTIONS, GRID_GAP, columnsForWidth, themed, gradients, hazeLocations } from '../constants/theme';
+import { colors, spacing, font, radius, tracking, typeface, categoryMeta, CATEGORY_OPTIONS, IMPORTED, GRID_GAP, columnsForWidth, themed, gradients, hazeLocations } from '../constants/theme';
 
 const CATEGORIES = ['all', ...CATEGORY_OPTIONS];
+const WITH_IMPORTED = ['all', IMPORTED, ...CATEGORY_OPTIONS];
 const PAGE = 24;
 
 /** Per-device, so it survives a restart but never syncs — a dismissal is a UI
@@ -578,7 +579,8 @@ ${overflow.body}`);
           same emphasis grammar the primary button uses. */}
       <FlatList
         horizontal
-        data={CATEGORIES}
+        // Only while there is something in it, or while someone is looking at it.
+        data={usage?.imported || activeCategory === IMPORTED ? WITH_IMPORTED : CATEGORIES}
         keyExtractor={c => c}
         showsHorizontalScrollIndicator={false}
         style={styles.catList}
@@ -628,7 +630,9 @@ ${overflow.body}`);
             : `Nothing in ${titleCase(activeCategory)}`}
           body={activeCategory === 'all'
             ? 'Save your first link and the summary appears in seconds.'
-            : 'Saves you expected here may be filed under a different category.'}
+            : activeCategory === IMPORTED
+              ? 'You’ve summarized everything you brought in. Each one is under its own category now.'
+              : 'Saves you expected here may be filed under a different category.'}
         >
           {activeCategory === 'all' ? (
             <>
