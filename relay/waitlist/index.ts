@@ -3,7 +3,7 @@
 // Deployed to Supabase, not with the site. Setup: docs/WAITLIST_SETUP.md
 const SITE = 'https://leoprasanna.github.io';
 const TABLE = '44327e47-76e1-8119-9663-000b6d332109'; // useless without the key
-const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else'];
+const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else']; // the last one left the page for a box to type in; a page opened before that can still send it
 const TEST = ['iPhone', 'Android', 'No thanks']; // the page no longer asks for this, a phone, a place or a wish; they still work if it does again
 const PRO = ['₹100', '$5'];
 
@@ -53,12 +53,12 @@ async function count() {
 async function join(raw: string) {
   const form = new URLSearchParams(raw), get = (k: string) => (form.get(k) ?? '').trim();
   if (get('website')) return reply(200, { ok: true }); // only a bot fills in the hidden field
-  const name = get('name'), email = get('email'), phone = get('phone'), test = get('test'), pro = get('pro'), want = get('want'), place = get('place');
+  const name = get('name'), email = get('email'), phone = get('phone'), test = get('test'), pro = get('pro'), want = get('want'), other = get('other'), place = get('place');
   const saves = [...new Set(form.getAll('saves'))].filter(Boolean); // as many as they like
   if (!name || name.length > 60) return reply(400, { say: 'Please check your first name.' });
   if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return reply(400, { say: 'Please check your email address.' });
   if (phone && !/^\+?[\d\s().-]{6,24}$/.test(phone)) return reply(400, { say: 'Please check your phone number, or leave it empty.' });
-  if (want.length > 1000 || place.length > 100) return reply(400, { say: 'One of your answers is too long.' });
+  if (want.length > 1000 || place.length > 100 || other.length > 60) return reply(400, { say: 'One of your answers is too long.' });
   if (saves.some(s => !SAVES.includes(s)) || (test && !TEST.includes(test)) || (pro && !PRO.includes(pro))) return reply(400, { say: 'Please pick one of the choices shown.' });
   const from = /^[a-z]{1,20}(-[a-z]{1,20})?$/.test(get('from')) ? get('from') : 'general';
   const text = (s: string) => [{ text: { content: s } }];
@@ -67,6 +67,7 @@ async function join(raw: string) {
     properties: {
       Name: { title: text(name) }, Email: { email }, 'Came from': { rich_text: text(from) },
       ...(saves.length > 0 && { 'Saves most': { multi_select: saves.map(name => ({ name })) } }),
+      ...(other && { 'Also saves': { rich_text: text(other) } }),
       ...(want && { 'Wants from the app': { rich_text: text(want) } }),
       ...(place && { 'City and country': { rich_text: text(place) } }),
       ...(test && { 'Wants to test': { select: { name: test } } }),

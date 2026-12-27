@@ -50,8 +50,8 @@ because a pause is reversible. A deletion would not have been.
 
 ## ▶ WAITLIST (2026-12-27): short page public
 
-`site/join/`, set up from `docs/WAITLIST_SETUP.md`. Planned launch: Tuesday 23 March 2027, so the page
-has to be live before 17 January, the first reminder.
+`site/join/`, set up from `docs/WAITLIST_SETUP.md`. Planned launch: March or April 2027; the page
+names no day. Reminders are planned for 23 March until a day is chosen, so the first is due 17 January.
 
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.

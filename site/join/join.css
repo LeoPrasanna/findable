@@ -32,10 +32,13 @@ legend { padding: 0; margin-bottom: 8px }
 legend span { font-weight: 400; color: #666 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; position: relative }
 .chips label { display: block; font-weight: 400; font-size: 16px }
-.chips input { position: absolute; opacity: 0; width: 1px; padding: 0 }
+.chips [type=checkbox] { position: absolute; opacity: 0; width: 1px; padding: 0 }
 .chips span { display: block; padding: 10px 16px; border: 1px solid #8a8a8a; border-radius: 99px; cursor: pointer }
 .chips input:checked + span { background: #000; border-color: #000; color: #fff }
 .chips input:focus-visible + span { outline: 3px solid #E96B34; outline-offset: 2px }
+.chips [name=other] { width: auto; max-width: 100%; field-sizing: content; min-width: 154px; padding: 10px 16px; border-radius: 99px; font-size: 16px; text-overflow: ellipsis }
+.chips [name=other]::placeholder { color: #666 }
+.chips [name=other]:not(:placeholder-shown, :focus) { background: #000; border-color: #000; color: #fff }
 .oops { color: #a3260c; font-size: 15px }
 .b:disabled { opacity: .55; cursor: default }
 .done { padding: 26px; background: #f2f2f2; border-radius: 20px }

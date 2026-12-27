@@ -32,7 +32,7 @@
       <form id="join">
         <label>First name<input name="name" autocomplete="given-name" maxlength="60" required></label>
         <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
-        <fieldset><legend>What sort of reels do you save most? <span>Pick as many as you like</span></legend><div class="chips"><label><input type="checkbox" name="saves" value="Recipes"><span>Recipes</span></label><label><input type="checkbox" name="saves" value="Workouts"><span>Workouts</span></label><label><input type="checkbox" name="saves" value="Travel"><span>Travel</span></label><label><input type="checkbox" name="saves" value="Work and learning"><span>Work and learning</span></label><label><input type="checkbox" name="saves" value="Something else"><span>Something else</span></label></div></fieldset>
+        <fieldset><legend>What sort of reels do you save most? <span>Pick as many as you like</span></legend><div class="chips"><label><input type="checkbox" name="saves" value="Recipes"><span>Recipes</span></label><label><input type="checkbox" name="saves" value="Workouts"><span>Workouts</span></label><label><input type="checkbox" name="saves" value="Travel"><span>Travel</span></label><label><input type="checkbox" name="saves" value="Work and learning"><span>Work and learning</span></label><input name="other" maxlength="60" placeholder="Type your own" aria-label="Type what else you save most" autocomplete="off" enterkeyhint="done" onkeydown="if (event.key === 'Enter') { event.preventDefault(); blur(); }"></div></fieldset>
         <input type="hidden" name="from" id="source" value="general">
         <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="oops" id="oops" role="alert" hidden></p>
@@ -47,7 +47,7 @@
           <small>This also puts you on the waitlist. Nothing to pay today: we’ll email you when you can. <a href="../terms.html#early">Refunds and terms</a></small>
         </div>
       </form>
-      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><p>Findable should launch on 23 March 2027. We’ll send you a few reminders before then, and an email on the day.</p><p>Don’t want these emails? Tell us at <a href="mailto:findable.support.app@gmail.com?subject=Take%20me%20off%20the%20waitlist">findable.support.app@gmail.com</a> and we’ll take you off the list.</p></div>
+      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><p>We plan to launch in March or April 2027. We’ll send you a few reminders before then, and an email on the day.</p><p>Don’t want these emails? Tell us at <a href="mailto:findable.support.app@gmail.com?subject=Take%20me%20off%20the%20waitlist">findable.support.app@gmail.com</a> and we’ll take you off the list.</p></div>
     </div>
   </div>
 </div>
@@ -59,7 +59,8 @@
   <details><summary>How does it find a reel if I don’t know its name?</summary><p>Findable reads the text of a post when you save it. Later you type what you remember, and it looks through everything you saved. If it can’t read a post, it tells you instead of guessing.</p></details>
   <details><summary>Is it free?</summary><p>Yes. The free plan has 50 saves and AI help 3 times a day. Pro has 1,000 saves, AI help 20 times a day, and can import your old saves.</p></details>
   <details><summary>How does the early price work?</summary><p>You pay <span class="now">$5</span> once, before launch. Your 3 months of Pro start on launch day and don’t renew. You can get a full refund any time before launch, and if we never launch, everyone gets their money back.</p></details>
-  <details><summary>When does it launch?</summary><p>We’re aiming for 23 March 2027, on iPhone and Android. The app is built and already running on test phones.</p></details>
+  <details><summary>When does it launch?</summary><p>We’re aiming for March or April 2027, on iPhone and Android. The app is built and already running on test phones.</p></details>
+  <details><summary>Is this a vibe-coded app?</summary><p>No. Findable is made by a developer with 10 years of experience, who decides how it works and tests it on real phones. AI tools help write the code, and every change has to pass our checks before it goes out.</p></details>
   <details><summary>What do you do with my email?</summary><p>We only send news about Findable, and we never sell it. Every email has an unsubscribe link. If you want your details deleted, write to us and we’ll do it.</p></details>
 </div></section>
 </main>
