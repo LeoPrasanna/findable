@@ -32,8 +32,12 @@ legend { padding: 0; margin-bottom: 8px }
 legend span { font-weight: 400; color: #666 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; position: relative }
 .chips label { display: block; font-weight: 400; font-size: 16px }
-.chips [type=checkbox] { position: absolute; opacity: 0; width: 1px; padding: 0 }
+.chips [type=checkbox], .chips [type=radio] { position: absolute; opacity: 0; width: 1px; padding: 0 }
 .chips span { display: block; padding: 10px 16px; border: 1px solid #8a8a8a; border-radius: 99px; cursor: pointer }
+.chips [type=radio] + span { display: flex; align-items: center; gap: 9px }
+.chips [type=radio] + span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; background-clip: content-box; padding: 2px }
+.chips [type=radio]:checked + span::before { background-color: currentColor }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 .chips input:checked + span { background: #000; border-color: #000; color: #fff }
 .chips input:focus-visible + span { outline: 3px solid #E96B34; outline-offset: 2px }
 .chips [name=other] { width: auto; max-width: 100%; field-sizing: content; min-width: 154px; padding: 10px 16px; border-radius: 99px; font-size: 16px; text-overflow: ellipsis }
@@ -92,6 +96,11 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; bo
 dialog { width: min(440px, 100vw - 28px); max-height: calc(100dvh - 28px); margin: auto; padding: 14px 20px 20px; border: 0; border-radius: 28px; color: #000; overflow: auto }
 dialog::backdrop { background: rgb(0 0 0 / .65) }
 dialog .b { width: 100%; margin-top: 16px; position: sticky; bottom: 0; box-shadow: 0 0 0 14px #fff }
+#deal { padding: 0; background: #101012 }
+#deal .offer { margin: 0 }
+#deal .b { position: static; margin: 0; box-shadow: none; animation: wait .4s } /* a second tap on Join must not answer for them */
+#deal .no { background: none; color: #F7F4EF; box-shadow: inset 0 0 0 1.5px #77777c }
+#deal h2:focus { outline: 0 }
 .bar { display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: #555; margin-bottom: 8px }
 .bar button { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: #000; cursor: pointer; display: grid; place-items: center }
 .steps { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain }
@@ -112,6 +121,7 @@ html:has(dialog[open]) { overflow: hidden }
   .hero > div { max-width: 520px }
 }
 @media (prefers-reduced-motion: no-preference) {
+  #deal[open] { animation: rise .35s cubic-bezier(.05, .7, .1, 1) }
   .see i::before { animation: ring 2.4s cubic-bezier(.2, 0, 0, 1) infinite }
   .see i svg { animation: beat 2.4s ease-in-out infinite }
   .go::before { animation: turn 3.6s linear infinite }
@@ -132,5 +142,6 @@ html:has(dialog[open]) { overflow: hidden }
 @keyframes hop { 0%, 14%, to { translate: 0 } 7% { translate: 0 -9px } }
 @keyframes call { 50% { scale: 1.14; box-shadow: 0 0 0 6px #E96B3433 } }
 @keyframes bump { 45% { scale: 1.28 } }
+@keyframes wait { from, 99% { pointer-events: none } }
 @keyframes rise { from { transform: translateY(24px); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { html, .steps { scroll-behavior: auto } }

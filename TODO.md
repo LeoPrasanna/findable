@@ -61,7 +61,7 @@ names no day. Reminders are planned for 23 March until a day is chosen, so the f
   payment company before the email that opens it. Pro must also be on sale inside the app (see Monetization), or
   Apple won't allow it. Someone who uses all 20 AI actions every day could cost about $7 over the 3 months.
 - [ ] 👤 **At least 12 Android testers for 14 days in a row**, if the Play account is a personal one.
-  The short page no longer asks who wants to test, so ask in the first email.
+  The page asks who wants to test and on which phone; the answers are in Notion under "Wants to test".
 
 ## ▶ NEW ICON + OPENING (2026-12-26) — needs a look on real phones
 
