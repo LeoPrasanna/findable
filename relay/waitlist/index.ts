@@ -35,9 +35,10 @@ function tooMany(who: string) {
   return times.length >= 20; // one mobile network can put many people behind one address
 }
 
+// ponytail: reads the whole list once a minute at most. Past a few thousand people, remember it for longer.
 let counted = { n: 0, at: 0 };
 async function count() {
-  if (Date.now() - counted.at < 600_000) return counted.n;
+  if (Date.now() - counted.at < 60_000) return counted.n;
   const emails = new Set<string>();
   for (let cursor: string | undefined, page = 0; page < 100; page++) {
     const r = await notion(`data_sources/${TABLE}/query?filter_properties=Email`, { page_size: 100, ...(cursor && { start_cursor: cursor }) });
@@ -45,26 +46,27 @@ async function count() {
     if (!r.has_more) break;
     cursor = r.next_cursor;
   }
-  counted = { n: emails.size >= 50 ? emails.size : 0, at: Date.now() }; // "3 people waiting" puts people off
+  counted = { n: emails.size, at: Date.now() };
   return counted.n;
 }
 
 async function join(raw: string) {
   const form = new URLSearchParams(raw), get = (k: string) => (form.get(k) ?? '').trim();
   if (get('website')) return reply(200, { ok: true }); // only a bot fills in the hidden field
-  const name = get('name'), email = get('email'), phone = get('phone'), saves = get('saves'), test = get('test'), pro = get('pro'), want = get('want'), place = get('place');
+  const name = get('name'), email = get('email'), phone = get('phone'), test = get('test'), pro = get('pro'), want = get('want'), place = get('place');
+  const saves = [...new Set(form.getAll('saves'))].filter(Boolean); // as many as they like
   if (!name || name.length > 60) return reply(400, { say: 'Please check your first name.' });
   if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return reply(400, { say: 'Please check your email address.' });
   if (phone && !/^\+?[\d\s().-]{6,24}$/.test(phone)) return reply(400, { say: 'Please check your phone number, or leave it empty.' });
   if (want.length > 1000 || place.length > 100) return reply(400, { say: 'One of your answers is too long.' });
-  if ((saves && !SAVES.includes(saves)) || (test && !TEST.includes(test)) || (pro && !PRO.includes(pro))) return reply(400, { say: 'Please pick one of the choices shown.' });
+  if (saves.some(s => !SAVES.includes(s)) || (test && !TEST.includes(test)) || (pro && !PRO.includes(pro))) return reply(400, { say: 'Please pick one of the choices shown.' });
   const from = /^[a-z]{1,20}(-[a-z]{1,20})?$/.test(get('from')) ? get('from') : 'general';
   const text = (s: string) => [{ text: { content: s } }];
   await notion('pages', {
     parent: { type: 'data_source_id', data_source_id: TABLE },
     properties: {
       Name: { title: text(name) }, Email: { email }, 'Came from': { rich_text: text(from) },
-      ...(saves && { 'Saves most': { select: { name: saves } } }),
+      ...(saves.length > 0 && { 'Saves most': { multi_select: saves.map(name => ({ name })) } }),
       ...(want && { 'Wants from the app': { rich_text: text(want) } }),
       ...(place && { 'City and country': { rich_text: text(place) } }),
       ...(test && { 'Wants to test': { select: { name: test } } }),
@@ -72,13 +74,14 @@ async function join(raw: string) {
       ...(phone && { Phone: { phone_number: phone } }),
     },
   });
+  counted.at = 0; // so the person who just joined is in the number they see next
   return reply(200, { ok: true });
 }
 
 Deno.serve(async req => {
   try {
     if (!Deno.env.get('NOTION_TOKEN')) throw new Error('NOTION_TOKEN is not set');
-    if (req.method === 'GET') return reply(200, { n: await count() }, { 'cache-control': 'public, max-age=600' });
+    if (req.method === 'GET') return reply(200, { n: await count() }, { 'cache-control': 'public, max-age=60' });
     if (req.method !== 'POST') return reply(405, { say: 'Not allowed.' }, { allow: 'GET, POST' });
     if (req.headers.get('origin') !== SITE) return reply(403, { say: 'Please join from our website.' });
     if (tooMany((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim())) return reply(429, { say: 'Too many tries from your network. Please wait ten minutes.' });
