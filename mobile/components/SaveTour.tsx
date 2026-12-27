@@ -1,10 +1,11 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, Text, View, useWindowDimensions,
   type StyleProp, type ViewStyle,
 } from 'react-native';
 import { Icon } from './Icon';
-import { colors, font, isDark, radius, spacing, themed, typeface } from '../constants/theme';
+import { colors, font, radius, spacing, themed, typeface } from '../constants/theme';
+import { Line, ORANGE, Pop, Tick, at, back, both, keys, mid, tones, tween, type Scene } from './picture';
 
 /**
  * What a save can do, one small moving picture at a time (owner's pick, 2026-12-26). It
@@ -25,58 +26,9 @@ import { colors, font, isDark, radius, spacing, themed, typeface } from '../cons
 const W = 342;
 const H = 230;
 const SECONDS = 4;   // the movement ends by 3.2; the rest is time to look at it
-const ORANGE = '#E96B34';
 const FOOD = '#0F6B58';
 const GYM = '#D6336C';
 
-type Clock = Animated.Value;
-type Scene = (p: { t: Clock; u: number; c: Tones }) => ReactNode;
-type Tones = { sheet: string; edge: string; bar: string; ink: string; soft: string; onInk: string };
-
-const out = (k: number) => 1 - (1 - k) ** 3;
-const both = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
-const back = (k: number) => 1 + 2.6 * (k - 1) ** 3 + 1.6 * (k - 1) ** 2;
-const K = Array.from({ length: 11 }, (_, i) => i / 10);
-
-/** From one value to another between two moments. Eleven points: smooth, and cheap to hand over. */
-const tween = (t: Clock, a: number, b: number, from: number, to: number, ease = out) => t.interpolate({
-  inputRange: K.map(k => a + (b - a) * k),
-  outputRange: K.map(k => from + (to - from) * ease(k)),
-  extrapolate: 'clamp',
-});
-/** Straight lines between [moment, value] pairs. */
-const keys = (t: Clock, ...pairs: [number, number][]) => t.interpolate({
-  inputRange: pairs.map(p => p[0]), outputRange: pairs.map(p => p[1]), extrapolate: 'clamp',
-});
-const at = (u: number, x: number, y: number, w: number, h: number, r = 0): ViewStyle => ({
-  position: 'absolute', left: x * u, top: y * u, width: w * u, height: h * u, borderRadius: r * u,
-});
-const mid: ViewStyle = { alignItems: 'center', justifyContent: 'center' };
-
-/** Springs in: used for anything that lands. */
-function Pop({ t, a, style, children }: { t: Clock; a: number; style: StyleProp<ViewStyle>; children?: ReactNode }) {
-  return (
-    <Animated.View style={[style, { opacity: tween(t, a, a + 0.15, 0, 1), transform: [{ scale: tween(t, a, a + 0.35, 0.6, 1, back) }] }]}>
-      {children}
-    </Animated.View>
-  );
-}
-/** A line of text, drawn from its left edge. */
-function Line({ t, u, a, x, y, w, h = 8, color }: { t: Clock; u: number; a: number; x: number; y: number; w: number; h?: number; color: string }) {
-  return (
-    <Animated.View
-      style={[at(u, x, y, w, h, h / 2), {
-        backgroundColor: color,
-        transform: [{ translateX: tween(t, a, a + 0.3, (-w / 2) * u, 0) }, { scaleX: tween(t, a, a + 0.3, 0.001, 1) }],
-      }]}
-    />
-  );
-}
-const Tick = ({ t, u, a, x, y }: { t: Clock; u: number; a: number; x: number; y: number }) => (
-  <Pop t={t} a={a} style={[at(u, x - 13, y - 13, 26, 26, 13), mid, { backgroundColor: ORANGE }]}>
-    <Icon name="checkmark" size={16 * u} color="#FFF" />
-  </Pop>
-);
 /** Stands in for the picture of someone's save. */
 const Save = ({ u, icon, color, style }: { u: number; icon: string; color: string; style: StyleProp<ViewStyle> }) => (
   <View style={[style, mid, { backgroundColor: color }]}><Icon name={icon} size={34 * u} color="#FFF" /></View>
@@ -294,9 +246,7 @@ export const SaveTour = memo(function SaveTour() {
     if (Math.abs(x / w - i) < 0.02 && i >= 0 && i <= LAST) setN(i);
   };
 
-  const c: Tones = isDark()
-    ? { sheet: '#26262B', edge: '#3A3A41', bar: '#6B6771', ink: '#F7F4EF', soft: '#3A3A41', onInk: '#101012' }
-    : { sheet: '#FFFFFF', edge: '#DDD8D1', bar: '#CFC8BE', ink: '#1C1C20', soft: '#E4DFD8', onInk: '#FFFFFF' };
+  const c = tones();
 
   return (
     <View style={[styles.wrap, { width: w }]}>

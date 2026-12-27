@@ -32,6 +32,8 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
   drops into the Library tab (`mobile/components/Opening.tsx`)
 - ✅ **The save button shows the save** — its words and icon change with each step, then a tick
   (`mobile/components/SaveButton.tsx`)
+- 👋 **The welcome tour shows instead of tells** — eight pages, each one slow moving picture and a
+  line or two of words (`mobile/components/WelcomePictures.tsx`)
 - 📲 **Share directly from the source app** — SaveHere appears in the Android/iOS
   share sheet, so a reel goes from Instagram into your library without a copy-paste.
   (Needs a native build; `expo-share-intent`, wired in `mobile/app/_layout.tsx`.)

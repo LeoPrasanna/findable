@@ -25,7 +25,7 @@ const bump = (by: number): Ease => k => by * Math.sin(Math.PI * k);
 export type Track = { inputRange: number[]; outputRange: number[]; extrapolate: 'clamp' };
 const K = Array.from({ length: 11 }, (_, i) => i / 10);
 /** One value over time: [from this second, to this one, start value, end value]. Holds in between. */
-const track = (...moves: [number, number, number, number, Ease?][]): Track => ({
+export const track = (...moves: [number, number, number, number, Ease?][]): Track => ({
   inputRange: moves.flatMap(([a, b, , , ease]) => (ease ? K : [0, 1]).map(k => a + (b - a) * k)),
   outputRange: moves.flatMap(([, , x, y, ease]) => (ease ? K.map(k => x + (y - x) * ease(k)) : [x, y])),
   extrapolate: 'clamp',
