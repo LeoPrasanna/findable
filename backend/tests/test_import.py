@@ -68,7 +68,8 @@ def test_imports_without_spending_and_is_repeatable(env):
         assert db.query(AiUsageDB).count() == 0
         rid = ig.id
     assert queued == []
-    assert client.get("/api/account/usage").json()["imported"] == 2
+    usage = client.get("/api/account/usage").json()
+    assert (usage["imported"], usage["categories"]) == (2, 0)        # a waiting place, not a category
     assert len(client.get("/api/reels/?category=imported").json()["items"]) == 2
     # It says where a save came from, so nobody files one there by hand.
     assert client.patch(f"/api/reels/{rid}/category", json={"category": "imported"}).status_code == 422

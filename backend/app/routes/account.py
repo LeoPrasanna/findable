@@ -78,7 +78,7 @@ def get_usage(user: AuthUser = Depends(get_current_user), db: Session = Depends(
     # to compute these from the loaded page (a ~12-reel sample), so they undercounted.
     categories = (
         db.query(ReelDB.category)
-        .filter(ReelDB.user_id == user.id, ReelDB.category.isnot(None), ReelDB.category != "")
+        .filter(ReelDB.user_id == user.id, ReelDB.category.isnot(None), ReelDB.category.notin_(["", IMPORTED]))
         .distinct().count()
     )
     platforms = (
