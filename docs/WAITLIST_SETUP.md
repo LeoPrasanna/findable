@@ -51,8 +51,9 @@ Notion can't send them. Make a Brevo account, add a domain (Brevo swaps gmail.co
 address), and import the table from Notion. The page promises an unsubscribe link in every email: Brevo adds it.
 Nobody has proved they own the address they typed, so the first email must ask them to confirm.
 
-Dates for a launch on Tuesday 23 March 2027: 17 January (65 days), 6 February (45), 21 February (30),
-23 March. If the launch moves, change "23 March 2027" in `site/join/index.html` and tell the list.
+The page only says "March or April 2027" (twice in `site/join/index.html`). The reminders need one day to count
+back from: until it is chosen, plan for 23 March, which means 17 January (65 days), 6 February (45) and
+21 February (30).
 
 ## Before money is taken
 
