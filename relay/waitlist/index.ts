@@ -4,7 +4,7 @@
 const SITE = 'https://leoprasanna.github.io';
 const TABLE = '44327e47-76e1-8119-9663-000b6d332109'; // useless without the key
 const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else']; // the last one left the page for a box to type in; a page opened before that can still send it
-const TEST = ['iPhone', 'Android', 'No thanks']; // the page no longer asks for this, a phone, a place or a wish; they still work if it does again
+const TEST = ['iPhone', 'Android', 'No thanks'];
 const PRO = ['₹100', '$5'];
 
 const reply = (status: number, body: unknown, more = {}) =>
@@ -51,6 +51,7 @@ async function count() {
 }
 
 async function join(raw: string) {
+  // The page doesn't ask for a phone or a wish now; they still work if it does again.
   const form = new URLSearchParams(raw), get = (k: string) => (form.get(k) ?? '').trim();
   if (get('website')) return reply(200, { ok: true }); // only a bot fills in the hidden field
   const name = get('name'), email = get('email'), phone = get('phone'), test = get('test'), pro = get('pro'), want = get('want'), other = get('other'), place = get('place');
