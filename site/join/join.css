@@ -92,6 +92,8 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; bo
 dialog { width: min(440px, 100vw - 28px); max-height: calc(100dvh - 28px); margin: auto; padding: 14px 20px 20px; border: 0; border-radius: 28px; color: #000; overflow: auto }
 dialog::backdrop { background: rgb(0 0 0 / .65) }
 dialog .b { width: 100%; margin-top: 16px; position: sticky; bottom: 0; box-shadow: 0 0 0 14px #fff }
+.today { justify-self: start; padding: 5px 13px; border-radius: 99px; background: #E96B34; color: #000; font-size: 15px; font-weight: 600 }
+.free { color: #000; font-size: 15px }
 #deal { padding: 26px 24px; background: #101012; color: #F7F4EF }
 #deal h2 { font-size: 22px }
 #deal h2:focus { outline: 0 }
