@@ -37,15 +37,16 @@
         <fieldset><legend>Want to test the app before launch?</legend><div class="chips"><label><input type="radio" name="test" value="Android"><span>Yes, on Android</span></label><label><input type="radio" name="test" value="iPhone"><span>Yes, on iPhone</span></label><label><input type="radio" name="test" value="No thanks"><span>No thanks</span></label></div></fieldset>
         <input type="hidden" name="from" id="source" value="general">
         <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <label class="offer"><input type="checkbox" id="early" name="pro" value="$5" aria-labelledby="addpro" aria-describedby="why">
-          <b id="addpro">Add Pro for <span class="now">$5</span></b>
-          <span id="why">3 months of Pro. Planned to cost <span class="later">$21</span> after launch.</span>
+        <label class="offer"><input type="checkbox" id="early" name="pro" value="$5" aria-labelledby="addpro" aria-describedby="today why">
+          <b id="addpro">Add Pro for <span class="now">US$5</span></b>
+          <span class="today" id="today">✓ Nothing to pay today</span>
+          <span id="why">3 months of Pro. Planned to cost <span class="later">US$21</span> after launch.</span>
           <span>Ask questions, get recipes, workouts, trip plans and study checklists, and keep 1,000 saves.</span>
-          <small>For the first 258 people who pay. Nothing to pay today. <a href="../terms.html#early" target="_blank">Refunds and terms</a></small>
+          <small>For the first 258 people who pay. <a href="../terms.html#early" target="_blank">Refunds and terms</a></small>
         </label>
         <p class="oops" id="oops" role="alert" hidden></p>
         <button class="b go" id="go"><span>Join the waitlist</span></button>
-        <small>Free to join. By joining you agree to get emails about Findable, and you can unsubscribe from any of them. <a href="../privacy.html#waitlist">How we use your details</a></small>
+        <small><b class="free">Free to join.</b> By joining you agree to get emails about Findable, and you can unsubscribe from any of them. <a href="../privacy.html#waitlist">How we use your details</a></small>
       </form>
       <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><p id="tester" hidden>Thanks for offering to test it. We’ll email you when testing starts.</p><p>We plan to launch in March or April 2027. We’ll send you a few reminders before then, and an email on the day.</p><p>Don’t want these emails? Tell us at <a href="mailto:findable.support.app@gmail.com?subject=Take%20me%20off%20the%20waitlist">findable.support.app@gmail.com</a> and we’ll take you off the list.</p></div>
     </div>
@@ -58,7 +59,7 @@
   <details><summary>How do I save something?</summary><p>Tap share in the app you’re in and pick Findable. You don’t have to leave the app, and we never ask for your password to it.</p></details>
   <details><summary>How does it find a reel if I don’t know its name?</summary><p>Findable reads the text of a post when you save it. Later you type what you remember, and it looks through everything you saved. If it can’t read a post, it tells you instead of guessing.</p></details>
   <details><summary>Is it free?</summary><p>Yes. You can try everything free for 10 days. After that, the free plan has 50 saves, a short summary for 3 of them a day, search and your slate. Asking questions, recipes, workouts, trip plans and study checklists are part of Pro.</p></details>
-  <details><summary>How does the early price work?</summary><p>You pay <span class="now">$5</span> once, before launch. Your 3 months of Pro start on launch day and don’t renew. You can get a full refund any time before launch, and if we never launch, everyone gets their money back.</p></details>
+  <details><summary>How does the early price work?</summary><p>You pay <span class="now">US$5</span> once, before launch. Your 3 months of Pro start on launch day and don’t renew. You can get a full refund any time before launch, and if we never launch, everyone gets their money back.</p></details>
   <details><summary>When does it launch?</summary><p>We’re aiming for March or April 2027, on iPhone and Android. The app is built and already running on test phones.</p></details>
   <details><summary>Is this a vibe-coded app?</summary><p>No. Findable is made by a developer with 10 years of experience, who decides how it works and tests it on real phones. AI tools help write the code, and every change has to pass our checks before it goes out.</p></details>
   <details><summary>What do you do with my email?</summary><p>We only send news about Findable, and we never sell it. Every email has an unsubscribe link. If you want your details deleted, write to us and we’ll do it.</p></details>
@@ -81,12 +82,13 @@
 <dialog id="deal" aria-labelledby="dealname">
   <form method="dialog">
     <h2 id="dealname" tabindex="-1" autofocus>Want to add Pro first?</h2>
-    <p class="price"><b class="now">$5</b> for 3 months</p>
+    <p class="price"><b class="now">US$5</b> for 3 months</p>
+    <span class="today">✓ Nothing to pay today</span>
     <p>Ask questions, get recipes, workouts, trip plans and study checklists, and keep 1,000 saves.</p>
-    <p>Planned to cost <span class="later">$21</span> after launch. This price is for the first 258 people who pay.</p>
-    <button class="b" value="yes">Yes, add Pro for <span class="now">$5</span></button>
+    <p>Planned to cost <span class="later">US$21</span> after launch. This price is for the first 258 people who pay.</p>
+    <button class="b" value="yes">Yes, add Pro for <span class="now">US$5</span></button>
     <button class="b no" value="no">No thanks, just join</button>
-    <small>Nothing to pay today. <a href="../terms.html#early" target="_blank">Refunds and terms</a></small>
+    <small><a href="../terms.html#early" target="_blank">Refunds and terms</a></small>
   </form>
 </dialog>
 <div class="w"><footer><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="mailto:findable.support.app@gmail.com">findable.support.app@gmail.com</a></footer></div>
@@ -107,10 +109,10 @@ for (const code of ['IN', 'GB', 'US', ...REST.split(' ').sort((a, b) => called.o
 const guess = /^Asia\/(Kolkata|Calcutta)$/.test(zone) ? 'IN' : /^Europe\/(Amsterdam|Athens|Berlin|Bratislava|Brussels|Bucharest|Budapest|Copenhagen|Dublin|Helsinki|Lisbon|Ljubljana|London|Luxembourg|Madrid|Malta|Paris|Prague|Riga|Rome|Sofia|Stockholm|Tallinn|Vienna|Vilnius|Warsaw|Zagreb)$/.test(zone) ? 'GB' : 'US';
 if (guess === 'IN') country.value = called.of('IN'); // only India has that clock, so it saves them the long list
 const price = () => {
-  const code = country.selectedOptions[0].dataset.code ?? guess, [now, later] = code === 'IN' ? ['₹100', '₹297'] : EURO.includes(code) ? ['€5', '€18'] : ['$5', '$21'];
-  document.querySelectorAll('.now').forEach(e => e.textContent = now); document.querySelectorAll('.later').forEach(e => e.textContent = later); early.value = now; label();
+  const code = country.selectedOptions[0].dataset.code ?? guess, [now, later] = code === 'IN' ? ['₹100', '₹297'] : EURO.includes(code) ? ['€5', '€18'] : ['US$5', 'US$21'];
+  document.querySelectorAll('.now').forEach(e => e.textContent = now); document.querySelectorAll('.later').forEach(e => e.textContent = later); early.value = now.replace('US', ''); label(); // saved as $5
 };
-const label = () => go.innerHTML = `<span>${early.checked ? `Join with Pro for ${early.value}` : 'Join the waitlist'}</span>`;
+const label = () => go.innerHTML = `<span>${early.checked ? `Join with Pro for ${addpro.lastElementChild.textContent}` : 'Join the waitlist'}</span>`;
 early.onchange = label; country.onchange = onpageshow = price; price(); // pageshow: a browser can bring back their answers on its own
 // The app clips, one at a time.
 {
