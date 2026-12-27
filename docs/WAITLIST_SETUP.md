@@ -1,0 +1,64 @@
+# Waitlist: how it works and what to set up
+
+    site/join (GitHub Pages) ──form──> relay/waitlist (the relay) ──> Notion "Findable waitlist"
+
+People type on our page, press the button, and a row appears in Notion. No logins. The relay exists only
+because a public page can't hold the Notion key. It runs on Supabase, not Render, because Render's free
+server sleeps and the first person would wait up to a minute.
+
+The page cannot publish while any `SET_…` value is left (`.github/workflows/pages.yml` stops it). Never put
+a key in this repo: it is public.
+
+## 1. Notion key (once)
+
+1. Signed in as `findable.support.app@gmail.com`, open https://app.notion.com/developers/connections →
+   New connection. Name "Findable website", authentication "API token", Create connection.
+2. Configuration → Capabilities: only **Read content** and **Insert content**, and **No user information**.
+3. Content access → Edit access → pick the page **Findable**.
+4. Copy the API token into Supabase: the staging project → Edge Functions → Secrets → name
+   **`NOTION_TOKEN`**. Nowhere else.
+
+Don't rename or delete the table's columns: the relay saves into them by name. "Status" is ours to change.
+
+## 2. The relay
+
+Deploy `relay/waitlist/index.ts` as `waitlist` with JWT checking **off** (visitors have no
+account). Its check: `node --experimental-strip-types relay/waitlist/index.test.mjs`.
+
+⚠️ Keep it out of a folder called `supabase/`. The Supabase GitHub integration watches that folder and is
+linked to PRODUCTION (docs/ENVIRONMENTS.md), so a merge could deploy it there. Deploy by hand to `savehere-dev`.
+
+It accepts sign-ups only from our site's address (`SITE` in the file: change it with the domain), checks
+every answer, and allows 20 tries per network in ten minutes. If Notion doesn't answer, the person sees
+"That didn't save" and keeps what they typed. The count shows from 50 people, counted by email address.
+
+If the Supabase project is paused, nobody can join. `.github/workflows/waitlist-check.yml` wakes it once a day
+and fails, which emails you, if the relay can't reach Notion.
+
+## 3. You (left out for now, owner's choice 2026-12-27)
+
+To add it, paste this after the `facts` block in `site/join/index.html` and fill in the three values. The
+photo goes in `site/join/media/`: square, at least 160 pixels wide. The story is two lines, your own words.
+
+    <div class="who"><img src="media/SET_PHOTO" alt=""><div><h3>SET_NAME, developer for 10 years</h3><p>SET_STORY</p></div></div>
+
+## 4. Links to post
+
+`…/join/?for=cooks&at=insta`. `for` picks the headline (`cooks`, `learners`, or leave it out) and `at`
+says where it was posted. Both arrive in Notion as "Came from", for example `cooks-insta`.
+
+## 5. Emails (needed by 17 January 2027)
+
+Notion can't send them. Make a Brevo account, add a domain (Brevo swaps gmail.com senders for its own
+address), and import the table from Notion. The page promises an unsubscribe link in every email: Brevo adds it.
+Nobody has proved they own the address they typed, so the first email must ask them to confirm.
+
+Dates for a launch on Tuesday 23 March 2027: 17 January (65 days), 6 February (45), 21 February (30),
+23 March. If the launch moves, change "23 March 2027" in `site/join/index.html` and tell the list.
+
+## Before money is taken
+
+- Pick the payment company, name it in `site/privacy.html` section 4, and email the link to the list.
+- The same Pro must also be on sale inside the app, or Apple won't allow it to be used there.
+- Turn Pro on by hand for the account each person names. Someone who used Apple's "Hide My Email" has a
+  different address in the app, so ask; don't match by email.

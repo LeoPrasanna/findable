@@ -1,0 +1,24 @@
+# Once a day: can people still join the waitlist? GitHub emails the owner when this fails.
+#
+# The first step also keeps Supabase awake. Its free plan pauses a project after 7 idle days, which
+# already took staging down once (TODO.md, 2026-09-07), and the waitlist's relay runs in that project.
+# Our server sleeps too, and every time it wakes it checks the database, so waking it daily is enough.
+name: Waitlist check
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake our server, and the database with it
+        run: curl -fsS --retry 3 --retry-all-errors --max-time 120 https://savehere-api-staging.onrender.com/health
+      - name: The relay can reach Notion
+        if: always()
+        run: curl -fsS --retry 3 --retry-all-errors --max-time 60 https://ymclmbmmwtczspnmccsy.supabase.co/functions/v1/waitlist | grep '"n"'

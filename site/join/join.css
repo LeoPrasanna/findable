@@ -1,0 +1,80 @@
+/* The waitlist. Looks like the app (Inter, black on white), not like the support pages. */
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(media/inter-400.woff) }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(media/inter-600.woff) }
+* { box-sizing: border-box; margin: 0 }
+html { scroll-behavior: smooth }
+body { font: 400 17px/1.55 Inter, system-ui, sans-serif; color: #000; background: #fff; -webkit-text-size-adjust: 100% }
+.w { max-width: 1080px; margin: 0 auto; padding: 0 22px }
+section { padding: 64px 0; border-top: 1px solid #e3e3e3 }
+h1, h2, h3 { font-weight: 600; letter-spacing: -.03em; line-height: 1.08; text-wrap: balance }
+h1 { font-size: clamp(44px, 8vw, 76px) }
+h2 { font-size: clamp(31px, 4.6vw, 44px) }
+h3 { font-size: 21px; letter-spacing: -.02em; line-height: 1.25 }
+p { color: #555; text-wrap: pretty }
+b { font-weight: 600 }
+a { color: #000 }
+.lead { font-size: 19px; margin-top: 18px; max-width: 33em }
+h2 + p { margin-top: 14px; max-width: 36em }
+.top { display: flex; align-items: center; gap: 10px; padding: 18px 0; font-weight: 600; font-size: 18px }
+.top img { width: 34px; height: 34px; border-radius: 9px }
+.top a { margin-left: auto; font-size: 15px; padding: 10px 0 }
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; padding: 36px 0 64px }
+.pic { background: #f2f2f2; border-radius: 24px; overflow: hidden }
+.pic video { display: block; width: 100%; aspect-ratio: 860 / 936 }
+form { margin-top: 26px; display: grid; gap: 12px; max-width: 440px }
+label, legend { font-size: 14px; font-weight: 600; display: grid; gap: 6px }
+input, textarea { font: inherit; font-weight: 400; font-size: 17px; width: 100%; padding: 13px 15px; border: 1px solid #8a8a8a; border-radius: 12px; background: #fff; color: #000 }
+:focus-visible { outline: 3px solid #E96B34; outline-offset: 2px }
+.b { font: 600 16px Inter, system-ui, sans-serif; border: 0; border-radius: 99px; background: #000; color: #fff; padding: 17px 26px; cursor: pointer; text-align: center; text-decoration: none; display: inline-block }
+.b:active { transform: scale(.98) }
+small { font-size: 14px; color: #666; line-height: 1.5 }
+textarea { display: block; resize: vertical }
+fieldset { border: 0; padding: 0; min-width: 0 }
+legend { padding: 0; margin-bottom: 8px }
+.rest { font-size: 15px; margin-top: 10px; padding-top: 16px; border-top: 1px solid #e3e3e3 }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; position: relative }
+.chips label { display: block; font-weight: 400; font-size: 16px }
+.chips input { position: absolute; opacity: 0; width: 1px; padding: 0 }
+.chips span { display: block; padding: 10px 16px; border: 1px solid #8a8a8a; border-radius: 99px; cursor: pointer }
+.chips input:checked + span { background: #000; border-color: #000; color: #fff }
+.chips input:focus-visible + span { outline: 3px solid #E96B34; outline-offset: 2px }
+.oops { color: #a3260c; font-size: 15px }
+.b:disabled { opacity: .55; cursor: default }
+.done { margin-top: 26px; padding: 26px; background: #f2f2f2; border-radius: 20px; max-width: 440px }
+.done:focus { outline: 0 }
+.trap { position: absolute; left: -9999px }
+.count { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e3e3e3; max-width: 440px }
+.count b { font-size: 26px; letter-spacing: -.03em; color: #000 }
+.three, .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 34px }
+.three h3 { margin: 18px 0 6px }
+.three + p { margin-top: 26px }
+.facts b { display: block; font-size: 44px; letter-spacing: -.04em; line-height: 1 }
+.facts p { margin-top: 8px }
+.who { display: flex; gap: 20px; align-items: center; margin-top: 36px; padding: 22px; border: 1px solid #ccc; border-radius: 20px }
+.who img { flex: none; width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: #f2f2f2 }
+.who p { margin-top: 6px }
+.offer { background: #101012; color: #F7F4EF; border-radius: 28px; padding: 44px 36px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center }
+.offer p { color: #b5b5b5 }
+.offer .b { background: #F7F4EF; color: #101012 }
+.offer ul { padding: 0; list-style: none; margin: 18px 0 24px }
+.offer li { padding: 9px 0; border-bottom: 1px solid #333 }
+.offer a:not(.b) { color: #F7F4EF }
+.price { font-size: 64px; font-weight: 600; letter-spacing: -.05em; line-height: 1 }
+.price + p { font-size: 18px; margin: 8px 0 20px }
+.list { list-style: none; padding: 0; margin-top: 20px }
+.list li { padding: 14px 0; border-bottom: 1px solid #e3e3e3 }
+details { border-bottom: 1px solid #e3e3e3; padding: 18px 0 }
+summary { font-weight: 600; cursor: pointer; font-size: 18px }
+details p { margin-top: 8px; max-width: 40em }
+details + .b { margin-top: 34px }
+[hidden] { display: none !important }
+footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; border-top: 1px solid #e3e3e3; font-size: 15px }
+@media (max-width: 760px) {
+  section { padding: 48px 0 }
+  .hero, .three, .facts, .offer { grid-template-columns: 1fr; gap: 30px }
+  .hero { padding: 14px 0 44px }
+  .offer { padding: 32px 24px }
+  .facts { gap: 24px }
+  .who { align-items: flex-start }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

@@ -19,7 +19,7 @@
 
 <main>
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: 26 December 2026</p>
+  <p class="updated">Last updated: 27 December 2026</p>
   <p class="lede">
     Findable saves links you send it, reads what is publicly available at that link,
     and writes a short summary. This page describes exactly what we store to do that,
@@ -103,9 +103,25 @@
     diagnostics, not analytics — nothing in it follows you anywhere.
   </p>
 
+  <h3 id="waitlist">If you join the waitlist</h3>
+  <p>
+    The waitlist is separate from the app, and joining it does not create an account. We keep:
+  </p>
+  <ul>
+    <li>your first name and email address, and which page or post you came from;</li>
+    <li>your answers to the optional questions: what you save, what you want from the app,
+        your city and country, and a phone number if you choose to give one;</li>
+    <li>if you ask to test the app, which kind of phone you use.</li>
+  </ul>
+  <p>
+    We use these to send you news about Findable, to invite testers and to decide what to
+    improve. We use a phone number only to tell you the app has launched. Every email has an
+    unsubscribe link.
+  </p>
+
   <h3>What we do not collect</h3>
   <p>
-    No advertising identifiers. No location. No contacts, photos or health data. No
+    No advertising identifiers. No location from your phone. No contacts, photos or health data. No
     analytics or attribution SDKs — we do not measure your behaviour in the app, and we
     do not track you across other companies' apps or websites, so we do not need to ask
     for App Tracking Transparency permission.
@@ -117,7 +133,8 @@
     <strong>performance of a contract</strong> (running the account and the save/summarise
     features you asked for), <strong>legitimate interests</strong> (keeping the service
     secure, enforcing usage limits, and preventing abuse of free trials), and
-    <strong>consent</strong> where you volunteer optional profile details.
+    <strong>consent</strong> where you volunteer optional profile details or join the waitlist.
+    You can withdraw consent at any time.
   </p>
 
   <h2>4. Who else processes your data</h2>
@@ -131,8 +148,8 @@
     <tbody>
       <tr>
         <td>Supabase</td>
-        <td>Accounts, sign-in, and the database</td>
-        <td>Your email, optional profile fields, and everything you save</td>
+        <td>Accounts, sign-in, the database, and passing the waitlist form to Notion</td>
+        <td>Your email, optional profile fields, everything you save, and the waitlist form as it passes through</td>
       </tr>
       <tr>
         <td>Render</td>
@@ -168,6 +185,22 @@
         <td>Tells our server whether your subscription is active</td>
         <td>Your account identifier and subscription status</td>
       </tr>
+      <tr>
+        <td>Brevo</td>
+        <td>Sends the waitlist emails</td>
+        <td>Your first name, email address, and whether an email was
+            delivered or opened</td>
+      </tr>
+      <tr>
+        <td>Notion</td>
+        <td>Keeps the waitlist</td>
+        <td>Everything you type into the waitlist form</td>
+      </tr>
+      <tr>
+        <td>GitHub</td>
+        <td>Hosts this website</td>
+        <td>Your IP address, as any web host does</td>
+      </tr>
     </tbody>
   </table>
   </div>
@@ -197,6 +230,9 @@
         cryptographic hash of its link, so that importing an old export does not bring it
         back. It is removed when you delete your account.</li>
     <li><strong>Account and profile</strong> — until you delete your account.</li>
+    <li><strong>Waitlist details</strong> — until you ask us to delete them. If you only
+        unsubscribe, we keep your address on a do-not-email list so that we don't write to
+        you again.</li>
     <li><strong>AI action history</strong> — 2 days.</li>
     <li><strong>Daily usage counters</strong> — retained after account deletion. They hold
         only a user identifier, a date and a number, and deleting them would let the daily

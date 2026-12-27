@@ -1,4 +1,4 @@
-# Publishes site/ (support, privacy policy, terms/EULA) to GitHub Pages.
+# Publishes site/ (support, privacy policy, terms/EULA, waitlist) to GitHub Pages.
 #
 # These three URLs are App Store submission blockers — App Review taps them — so
 # they live in the repo and deploy on merge rather than being pasted into some
@@ -34,6 +34,10 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # An unfinished page fails here, and the version already online stays up.
+      - name: Nothing is left to fill in
+        run: |
+          if grep -rnE "SET_[A-Z]" site/; then echo "::error::Fill these in first: docs/WAITLIST_SETUP.md"; exit 1; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -48,6 +48,18 @@ because a pause is reversible. A deletion would not have been.
 
 ---
 
+## ▶ WAITLIST (2026-12-27): built, relay live, page not public yet
+
+`site/join/`, set up from `docs/WAITLIST_SETUP.md`. Planned launch: Tuesday 23 March 2027, so the page
+has to be live before 17 January, the first reminder.
+
+- [ ] 👤 **Your name, photo and two lines** for the page. Left out for now; how to add them is in the guide.
+- [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
+- [ ] 🔴 👤 **Brevo and a domain by 17 January**, for the reminders. Notion can't send email.
+- [ ] 👤 **Founding places (₹499 for a year, 100 of them):** choose a payment company before the email
+  that opens them. Pro must also be on sale inside the app (see Monetization), or Apple won't allow it.
+- [ ] 👤 **At least 12 Android testers for 14 days in a row**, if the Play account is a personal one.
+
 ## ▶ NEW ICON + OPENING (2026-12-26) — needs a look on real phones
 
 Icon 58 ("Steps": a bookmark with cards stepping back either side) replaces the ember
