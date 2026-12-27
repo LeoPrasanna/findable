@@ -25,7 +25,7 @@
       <h1 id="hook">Which app did you save that reel in?</h1>
       <p class="lead">Instagram? YouTube? LinkedIn? A few days later, you can’t remember where it is or what it was called.</p>
       <p class="lead fix">Save them all in one place instead. Type what you remember, like “<span id="like">that quick pasta</span>”, and Findable finds it.</p>
-      <button class="see" id="see" aria-haspopup="dialog"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline aria-hidden="true"></video><span><b>See how it works</b>4 short clips</span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></i></button>
+      <button class="see" id="see" aria-haspopup="dialog"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline aria-hidden="true"></video><span><b>See how it works</b>8 short clips</span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></i></button>
     </div>
     <div>
       <div class="count" id="count"></div>
@@ -41,7 +41,7 @@
         <div class="offer">
           <h2>Get Pro for less</h2>
           <p class="price"><b class="now">$5</b> for 3 months</p>
-          <p>1,000 saves, AI help 20 times a day, and a way to import your old saves.</p>
+          <p>Questions, recipes, workouts, trip plans and study checklists, 20 a day. Plus 1,000 saves, and a way to import your old ones.</p>
           <p>The same 3 months are planned to cost <span id="later">$21</span> after launch. Only the first 100 people who pay get this price.</p>
           <button class="b" id="early" name="pro" value="$5"><span>Yes, I want Pro for <span class="now">$5</span></span></button>
           <small>This also puts you on the waitlist. Nothing to pay today: we’ll email you when you can. <a href="../terms.html#early">Refunds and terms</a></small>
@@ -57,7 +57,7 @@
   <details open><summary>Doesn’t Instagram already do this?</summary><p>Instagram can only search what you saved on Instagram. Findable covers Instagram, YouTube, TikTok, LinkedIn, Facebook and Threads together, so there is one place to look.</p></details>
   <details><summary>How do I save something?</summary><p>Tap share in the app you’re in and pick Findable. You don’t have to leave the app, and we never ask for your password to it.</p></details>
   <details><summary>How does it find a reel if I don’t know its name?</summary><p>Findable reads the text of a post when you save it. Later you type what you remember, and it looks through everything you saved. If it can’t read a post, it tells you instead of guessing.</p></details>
-  <details><summary>Is it free?</summary><p>Yes. The free plan has 50 saves and AI help 3 times a day. Pro has 1,000 saves, AI help 20 times a day, and can import your old saves.</p></details>
+  <details><summary>Is it free?</summary><p>Yes. You can try everything free for 10 days. After that, the free plan has 50 saves, a short summary for 3 of them a day, search and your slate. Asking questions, recipes, workouts, trip plans and study checklists are part of Pro.</p></details>
   <details><summary>How does the early price work?</summary><p>You pay <span class="now">$5</span> once, before launch. Your 3 months of Pro start on launch day and don’t renew. You can get a full refund any time before launch, and if we never launch, everyone gets their money back.</p></details>
   <details><summary>When does it launch?</summary><p>We’re aiming for March or April 2027, on iPhone and Android. The app is built and already running on test phones.</p></details>
   <details><summary>Is this a vibe-coded app?</summary><p>No. Findable is made by a developer with 10 years of experience, who decides how it works and tests it on real phones. AI tools help write the code, and every change has to pass our checks before it goes out.</p></details>
@@ -65,12 +65,16 @@
 </div></section>
 </main>
 <dialog id="tour" aria-label="How the app works">
-  <div class="bar"><span id="step">1 of 4</span><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="bar"><span id="step">1 of 8</span><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="steps" id="steps">
-    <div><div class="pic"><video src="media/share.mp4" poster="media/share.jpg" muted loop playsinline preload="none" aria-label="A reel being shared to Findable"></video></div><h3>Share it</h3><p>See a reel you like? Tap share and pick Findable.</p></div>
-    <div><div class="pic"><video src="media/sort.mp4" poster="media/sort.jpg" muted loop playsinline preload="none" aria-label="Saved posts sorted into recipes, workouts and travel"></video></div><h3>It sorts itself</h3><p>Findable reads the post, writes a short summary and puts it with others like it.</p></div>
-    <div><div class="pic"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline preload="none" aria-label="Someone asks for a quick pasta, and Findable brings up the reel they saved"></video></div><h3>Ask for it</h3><p>Type what you remember. You don’t need its name, or the app it came from.</p></div>
-    <div><div class="pic"><video src="media/cook.mp4" poster="media/cook.jpg" muted loop playsinline preload="none" aria-label="A recipe reel turned into ingredients and steps"></video></div><h3>Use it</h3><p>Recipes become ingredients and steps. Gym reels become a workout with a rest timer.</p></div>
+    <div><div class="pic"><video src="media/share.mp4" poster="media/share.jpg" muted loop playsinline preload="none" aria-label="A reel being shared to Findable"></video></div><h3>Share it</h3><p class="plan">Free</p><p>See something you like? Tap share and pick Findable. It saves in the background, so your reel keeps playing.</p><ul><li>Works from Instagram, YouTube, TikTok, LinkedIn, Facebook and Threads</li><li>We never ask for your password to any of them</li></ul></div>
+    <div><div class="pic"><video src="media/sort.mp4" poster="media/sort.jpg" muted loop playsinline preload="none" aria-label="Saved posts sorted into recipes, workouts and travel"></video></div><h3>It sorts itself</h3><p class="plan">Free</p><p>Findable reads the post, writes a short summary and puts it with others like it. You don’t have to make folders.</p><ul><li>Every save gets a title and tags, so you can search for it later</li><li>If it can’t read a post, it tells you instead of guessing</li></ul></div>
+    <div><div class="pic"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline preload="none" aria-label="Someone asks for a quick pasta, and Findable brings up the reel they saved"></video></div><h3>Ask for it</h3><p class="plan">Free for 10 days, then Pro</p><p>Type what you remember, like “that quick pasta”. You don’t need its name, or the app it came from.</p><ul><li>Answers come only from what you saved</li><li>It shows you which saves the answer came from</li></ul></div>
+    <div><div class="pic"><video src="media/cook.mp4" poster="media/cook.jpg" muted loop playsinline preload="none" aria-label="A recipe reel turned into ingredients and steps"></video></div><h3>Cook it</h3><p class="plan">Free for 10 days, then Pro</p><p>No more pausing a reel with messy hands. Tap Get Recipe and it becomes a list you can cook from.</p><ul><li>Ingredients first, then the steps in order</li><li>Tick off each step as you go</li></ul></div>
+    <div><div class="pic"><video src="media/train.mp4" poster="media/train.jpg" muted loop playsinline preload="none" aria-label="A gym reel turned into a workout with a rest timer"></video></div><h3>Train with it</h3><p class="plan">Free for 10 days, then Pro</p><p>Tap Build Workout on a gym reel. You get the moves in order, with how many to do.</p><ul><li>Sets, repeats and rest times for each move</li><li>Start it, and it takes you through with a rest timer</li></ul></div>
+    <div><div class="pic"><video src="media/trip.mp4" poster="media/trip.jpg" muted loop playsinline preload="none" aria-label="A travel reel turned into a plan for three days in Tokyo"></video></div><h3>Plan a trip</h3><p class="plan">Free for 10 days, then Pro</p><p>Tap Create Itinerary on a travel reel. It becomes a plan with real places for each day.</p><ul><li>Places from the reel come first, and AI fills the gaps between them</li><li>Plans can be up to 14 days long</li></ul></div>
+    <div><div class="pic"><video src="media/study.mp4" poster="media/study.jpg" muted loop playsinline preload="none" aria-label="A lesson turned into three steps that get ticked off"></video></div><h3>Study it</h3><p class="plan">Free for 10 days, then Pro</p><p>A saved lesson doesn’t teach you much until you try it. Tap Get Action Steps and it becomes a study checklist.</p><ul><li>Short steps you can do one at a time</li><li>Tick them off and see how far you’ve got</li></ul></div>
+    <div><div class="pic"><video src="media/slate.mp4" poster="media/slate.jpg" muted loop playsinline preload="none" aria-label="A save added to today’s list and ticked off"></video></div><h3>Get it done</h3><p class="plan">Free</p><p>Your slate is one list of what you mean to do. Tap Add to your slate and pick a day.</p><ul><li>Add your own tasks too, not just saves</li><li>Set a daily goal and get a reminder when something is due</li></ul></div>
   </div>
   <button class="b" id="next" autofocus>Next</button>
 </dialog>
@@ -90,10 +94,10 @@ if (/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().ti
 }
 // The app clips, one at a time.
 {
-  const at = () => Math.round(steps.scrollLeft / steps.clientWidth), last = () => at() === steps.children.length - 1;
+  const wide = () => steps.clientWidth + 20, at = () => Math.round(steps.scrollLeft / wide()), /* 20: the gap between clips in join.css */ last = () => at() === steps.children.length - 1;
   see.onclick = () => { tour.showModal(); steps.scrollTo({ left: 0, behavior: 'instant' }); };
-  steps.onscroll = () => { step.textContent = `${at() + 1} of ${steps.children.length}`; next.textContent = !last() ? 'Next' : join.hidden ? 'Done' : 'Join the waitlist'; };
-  next.onclick = () => { if (!last()) return steps.scrollTo({ left: (at() + 1) * steps.clientWidth }); tour.close(); if (!join.hidden) join.elements.name.focus(); };
+  steps.onscroll = () => { tour.scrollTop = 0; step.textContent = `${at() + 1} of ${steps.children.length}`; next.textContent = !last() ? 'Next' : join.hidden ? 'Done' : 'Join the waitlist'; };
+  next.onclick = () => { if (!last()) return steps.scrollTo({ left: (at() + 1) * wide() }); tour.close(); if (!join.hidden) join.elements.name.focus(); };
   shut.onclick = () => tour.close();
   tour.onclick = e => { if (e.target === tour) tour.close(); };
 }
