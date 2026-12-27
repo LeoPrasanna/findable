@@ -68,3 +68,14 @@ export function tabBarSize(width: number, gutter: number): TabBarSize {
     maxWidth: slot * 6 + PILL_CHROME + ASK_CHROME,
   };
 }
+
+/**
+ * The middle of the Library tab, which is where the opening sends the icon. It repeats TabBar.tsx's
+ * layout: 16 either side, 8 between the pill and Ask, 8 under the bar, and Library second of four.
+ */
+export function libraryTab(width: number, height: number, bottomInset: number) {
+  const { slot, icon, maxWidth } = tabBarSize(width, 40);
+  const row = Math.min(width - 32, maxWidth);
+  const tab = (row - 8 - (slot + ASK_CHROME) - 14 - 2 * 3) / 4;
+  return { x: (width - row) / 2 + 7 + tab * 1.5 + 2, y: height - bottomInset - 8 - (slot + 14) / 2, slot, icon };
+}

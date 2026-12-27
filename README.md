@@ -28,7 +28,10 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
 - 🎞️ **The + screen shows what a save can do** — four small moving pictures, one at a time,
   each with one line of words (`mobile/components/SaveTour.tsx`)
 - 🔎 **The app opens on its own point** — your reels become the icon, a search is typed, and the
-  right one comes up, in two seconds (`mobile/components/Opening.tsx`)
+  right one comes up, in two seconds; then its name becomes the home page's title and the icon
+  drops into the Library tab (`mobile/components/Opening.tsx`)
+- ✅ **The save button shows the save** — its words and icon change with each step, then a tick
+  (`mobile/components/SaveButton.tsx`)
 - 👋 **The welcome tour shows instead of tells** — eight pages, each one slow moving picture and a
   line or two of words (`mobile/components/WelcomePictures.tsx`)
 - 📲 **Share directly from the source app** — SaveHere appears in the Android/iOS

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, Reel } from '../services/api';
+import { api, OFFLINE, Reel } from '../services/api';
 import { ReelCard, aspectFor } from '../components/ReelCard';
 import { SkeletonGrid } from '../components/SkeletonCard';
 import { Pressable } from '../components/Pressable';
@@ -244,7 +244,7 @@ ${overflow.body}`);
       setReels(applyEdits(data.items));
       setTotal(data.total);
     } catch (e: any) {
-      setError('Could not connect to backend. Make sure the server is running on port 8000.');
+      setError(OFFLINE);
     } finally {
       setLoading(false);
       setRefreshing(false);

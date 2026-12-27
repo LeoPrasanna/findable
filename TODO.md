@@ -54,8 +54,10 @@ Icon 58 ("Steps": a bookmark with cards stepping back either side) replaces the 
 bookmark everywhere: iPhone, Android round, Android tinted, favicon, native splash (now
 with its own dark drawing, 125pt wide instead of 47). `components/Opening.tsx` plays over the
 app on a cold start: your reels slide in as the icon's cards, "that pasta reel" is typed in a
-search box, that one comes up, and "Findable" is the answer. 2 seconds, then a 0.2 second fade
-(owner's pick, 2026-12-26; it replaced a 1.8 second shuffle of plain cards).
+search box, that one comes up, and "Findable" is the answer (owner's pick, 2026-12-26; it
+replaced a 1.8 second shuffle of plain cards). After those 2 seconds it waits for the home page,
+1.5 seconds at most, and then hands over in 0.9: the name becomes that page's title and the icon
+drops into the Library tab. Anywhere but home, or with Reduce Motion on, it only fades.
 
 - [ ] 👤 🔴 **Trademark check on the icon before a public launch.** 33 rival App Store icons
   were compared by eye and none match, but several use a bookmark. That is not a legal check.
@@ -64,16 +66,22 @@ search box, that one comes up, and "Findable" is the answer. 2 seconds, then a 0
   Android themed icons (the old file was a solid square there, the new one is see-through).
   Also that the cursor sits right after each letter: that only holds in Inter, which loads after
   the first draw (`Words` in Opening.tsx). Checked in a browser only.
+- [ ] 👤 **Watch the opening land on the home page, on both phones.** "Findable" should become the
+  title with no jump, and the icon should drop into the middle of the Library tab, including with
+  larger text switched on. Off by a little: `leave` in Opening.tsx and `libraryTab` in tabBarSize.ts.
+- [ ] 👤 **Save one link on both phones and watch the button** (`components/SaveButton.tsx`). It holds
+  each step 0.4 seconds, so a quick save opens its card about 0.7 seconds later than it used to.
+  Feels slow: lower `STEP_MS`.
 - [ ] 👤 **Try the + screen on an iPhone.** The box only pastes now, with no keyboard. Copy a link
   from Instagram, YouTube and Safari in turn: each should land, after one "Allow Paste" question.
 - [ ] 👤 **Watch the four pictures under the paste box on both phones** (`components/SaveTour.tsx`,
   replaced eight paragraphs of notes). Swipe between them, and leave and come back: each should
   play once, stay put, and never delay the paste box. Speed was measured in a browser only.
-- [ ] 🔴👤 **Do not merge or publish the new welcome tour until its import page is true.** Page 7
-  shows and names six apps, and only Instagram's file has been tried for real (see "Try it with
-  real exports" below). A new user waits days for a file because that page told them to. Try each
-  one, and take any that fails out of `IMPORTS` in `components/WelcomePictures.tsx`: the logo and
-  the name both go. Changing that list is an OTA.
+- [ ] 🔴👤 **Before a public launch, make the welcome tour's import page true.** Page 7 shows and
+  names six apps, and only Instagram's file has been tried for real (see "Try it with real
+  exports" below). It went to the TEST builds that way on purpose (owner, 2026-12-27). A new user
+  waits days for a file because that page told them to. Try each one, and take any that fails out
+  of `IMPORTS` in `components/WelcomePictures.tsx`: the logo and the name both go. An OTA does it.
 - [ ] 👤 **Watch the eight tour pages on both phones.** Only a brand-new account sees them. Each
   should play once, slowly, and hold; Next should work at any moment. Seen in a browser only.
 - [ ] **If the opening needs tuning, that is an OTA.** Timing and motion live in
@@ -920,7 +928,7 @@ graceful-degradation chains — a debug line would cost nothing, but none produc
     (7 saves, with captions, authors and original dates). YouTube and LinkedIn next. Keep the
     exports OUTSIDE the repo: they hold personal data. **The Pro page, help page, home tip
     and Pro card name only Instagram on purpose**; add each app there once its file has worked. The
-    new tour names all six (owner, 2026-12-26), so it waits for this.
+    new tour names all six in the test builds (owner, 2026-12-27); a public launch waits for this.
   - [ ] 👤 **Check the button labels on real screens.** Instagram's opening steps came from the
     owner's phone and LinkedIn's from its help page (except "Download larger data archive").
     TikTok, Facebook and Threads are the least certain. Text is in `mobile/services/importGuides.ts`.

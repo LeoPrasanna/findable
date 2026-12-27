@@ -11,9 +11,9 @@
  * Times are seconds. Distances are points from the middle of the screen, except where
  * they are multiplied by `U` in Opening.tsx (the icon's own 256-unit canvas).
  */
-export const SECONDS = 2.2;
-/** Everything has landed by here; the rest is the fade into the app. */
-export const FADE_FROM = 2;
+export const SECONDS = 2;
+/** How much longer the finished icon may wait for the home page to be ready underneath it. */
+export const WAIT = 1.5;
 
 type Ease = (k: number) => number;
 const out: Ease = k => 1 - (1 - k) ** 3;
@@ -75,4 +75,26 @@ export const LIT = track([0, 0.16, 1, 0], [1.64, 1.9, 0, 1]);
 export const POP = track([1.64, 1.9, 1, 2, bump(0.18)]);
 export const RING = { size: track([1.64, 2, 0.32, 1, out]), shown: track([1.64, 1.65, 0, 1], [1.65, 2, 1, 0]) };
 export const NAME = { shown: track([1.58, 1.8, 0, 1]), y: track([1.58, 1.8, 12, 0, out]) };
-export const FADE = track([FADE_FROM, SECONDS, 1, 0, both]);
+
+/**
+ * Into the home page, on its own clock, which starts when that page is ready: the name glides up
+ * and IS the page's title, and the stack of cards drops into the Library tab, where saves live.
+ * Everything has its own place to go, so nothing just vanishes (owner, 2026-12-26).
+ *
+ * 0 = where the opening left it, 1 = its place on the page. The page holds back until the name is
+ * home: any sooner and there are two titles on screen, and words showing through words.
+ */
+export const LEAVE = {
+  SECONDS: 0.9,
+  name: track([0, 0.46, 0, 1, both]),
+  /** Across first, then down: a drop with a curve to it, not a straight slide. */
+  iconX: track([0.06, 0.58, 0, 1, out]),
+  iconY: track([0.06, 0.62, 0, 1, both]),
+  icon: track([0.58, 0.7, 1, 0]),
+  cover: track([0.36, 0.7, 1, 0, both]),
+  /** The tab answers: that is where they went. */
+  ringSize: track([0.6, 0.9, 0.55, 1.2, out]),
+  ring: track([0.6, 0.64, 0, 1], [0.64, 0.9, 1, 0]),
+};
+/** "Findable" at 30 points, first letter to last. Change the size or the spacing and measure again. */
+export const NAME_WIDTH = 118.1;
