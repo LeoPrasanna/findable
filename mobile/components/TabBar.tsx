@@ -143,6 +143,7 @@ export function TabBar() {
         style={[styles.fade, { pointerEvents: 'none' }]}
       />
 
+      {/* ⚠️ The opening drops the icon into the Library tab: `libraryTab` in tabBarSize.ts repeats this layout. */}
       <View style={[styles.row, { maxWidth: size.maxWidth }]}>
       <View style={styles.bar}>
         {/* The pill's own fill is a gradient, not a flat wash: a slightly lifted

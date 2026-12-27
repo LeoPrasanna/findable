@@ -28,7 +28,10 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
 - 🎞️ **The + screen shows what a save can do** — four small moving pictures, one at a time,
   each with one line of words (`mobile/components/SaveTour.tsx`)
 - 🔎 **The app opens on its own point** — your reels become the icon, a search is typed, and the
-  right one comes up, in two seconds (`mobile/components/Opening.tsx`)
+  right one comes up, in two seconds; then its name becomes the home page's title and the icon
+  drops into the Library tab (`mobile/components/Opening.tsx`)
+- ✅ **The save button shows the save** — its words and icon change with each step, then a tick
+  (`mobile/components/SaveButton.tsx`)
 - 📲 **Share directly from the source app** — SaveHere appears in the Android/iOS
   share sheet, so a reel goes from Instagram into your library without a copy-paste.
   (Needs a native build; `expo-share-intent`, wired in `mobile/app/_layout.tsx`.)

@@ -44,6 +44,9 @@ export function thumbCandidates(url?: string | null): string[] {
   return m ? [`${m[1]}/oardefault.jpg`, primary] : [primary];
 }
 
+/** The one thing to say when no answer came back at all. Every screen says it the same way. */
+export const OFFLINE = "Can't reach Findable. Check your internet and try again.";
+
 export interface Reel {
   id: string;
   /**
@@ -424,7 +427,7 @@ async function askStream(question: string, handlers: AskStreamHandlers): Promise
       const { answer, sources } = split(xhr.responseText);
       resolve({ answer: answer.trim(), sources: sources ?? [] });
     };
-    xhr.onerror = () => reject(new Error("Can't reach the server. Make sure the backend is running."));
+    xhr.onerror = () => reject(new Error(OFFLINE));
     xhr.ontimeout = () => reject(new Error('That took too long — try again.'));
     xhr.timeout = 55000;
 

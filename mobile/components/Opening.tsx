@@ -1,14 +1,19 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Animated, Appearance, Dimensions, Easing, Platform, StyleSheet, Text, View, type TextStyle, type ViewStyle,
+  AccessibilityInfo, Animated, Appearance, Dimensions, Easing, PixelRatio, Platform, StyleSheet, Text, View,
+  type LayoutChangeEvent, type TextStyle, type ViewStyle,
 } from 'react-native';
+import { usePathname } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import Svg, { G, Path } from 'react-native-svg';
-import { typeface } from '../constants/theme';
+import { isDark, spacing, typeface } from '../constants/theme';
+import { useAuth } from '../contexts/AuthContext';
+import { libraryTab } from './tabBarSize';
 import { Icon } from './Icon';
 import {
-  BOOKMARK, BOX, CURSOR, FADE, FADE_FROM, FOUND, LIT, NAME, POP, QUERY, RING, SECONDS, SIDE, SIDE_SHOWN, TYPED, type Track,
+  BOOKMARK, BOX, CURSOR, FOUND, LEAVE, LIT, NAME, NAME_WIDTH, POP, QUERY, RING, SECONDS, SIDE, SIDE_SHOWN, TYPED, WAIT, type Track,
 } from './openingDeck';
 
 /**
@@ -16,12 +21,17 @@ import {
  * one, it comes up, and the app is there. About two seconds, once per cold start
  * (owner, 2026-12-26). When things happen lives in openingDeck.ts.
  *
+ * Then it hands over: the name becomes the home page's title and the icon drops into the
+ * Library tab. ⚠️ THAT WAITS FOR THE HOME PAGE, not for a clock. It used to leave at two
+ * seconds sharp, and a page still being built under it is what looked rough.
+ * Anywhere but home (signed out, a tapped reminder) it simply fades.
+ *
  * constants/theme.ts rejects "decorative entry animation", and this is the one
  * agreed exception. What keeps it honest: it is an OVERLAY, so the session check
  * and the library load run underneath it, so on most starts it hides a wait rather than adding one.
  *
  * ⚠️ IT MUST NEVER BE ABLE TO TRAP ANYONE. Three independent ways out: the
- * animation ending, a timer that does not care whether the animation ran, and
+ * animation ending (after WAIT at most), a timer that does not care whether it ran, and
  * expo-router's own hide of the native splash if this never mounts at all —
  * which is why `preventAutoHideAsync` is deliberately NOT called here.
  *
@@ -36,8 +46,8 @@ const U = (SPLASH_WIDTH / 256) * 0.55;
 /** The phone's own scheme, not the in-app preference: that is what the native
  *  splash follows, and the preference has not been read from disk yet. */
 const PALETTE = {
-  light: { bg: '#FFFFFF', card: '#1C1C20', near: '#A89F95', far: '#D9D3CB', ink: '#1C1C20', sheet: '#FFFFFF', edge: '#DDD8D1' },
-  dark: { bg: '#000000', card: '#F5EDE1', near: '#A09990', far: '#5B5761', ink: '#F7F4EF', sheet: '#1C1C20', edge: '#3A3A41' },
+  light: { bg: '#FFFFFF', card: '#1C1C20', near: '#A89F95', far: '#D9D3CB', ink: '#1C1C20', name: '#000000', sheet: '#FFFFFF', edge: '#DDD8D1' },
+  dark: { bg: '#000000', card: '#F5EDE1', near: '#A09990', far: '#5B5761', ink: '#F7F4EF', name: '#F7F4EF', sheet: '#1C1C20', edge: '#3A3A41' },
 };
 const PLAY = '#D9683A';
 
@@ -84,38 +94,91 @@ function Words({ style, children }: { style: TextStyle[]; children: string }) {
   return <Text key={String(ready)} allowFontScaling={false} numberOfLines={1} style={style}>{children}</Text>;
 }
 
+type Page = { home: boolean; top: number; bottom: number };
+/**
+ * Says when the page underneath is built, and which one it is.
+ * ⚠️ Its own component for the same reason as Words: these change while the opening plays.
+ */
+function Underneath({ onReady }: { onReady: (page: Page) => void }) {
+  const { loading, session } = useAuth();
+  const { top, bottom } = useSafeAreaInsets();
+  const home = usePathname() === '/' && !!session;
+  useEffect(() => {
+    if (loading) return;
+    // Two frames on: the page has been drawn, and the app has a hand free to start the move.
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => onReady({ home, top, bottom })); });
+    return () => cancelAnimationFrame(id);
+  }, [loading, home, top, bottom, onReady]);
+  return null;
+}
+
 export const Opening = memo(function Opening() {
   const [done, setDone] = useState(Platform.OS === 'web');
   const [c] = useState(() => PALETTE[Appearance.getColorScheme() === 'dark' ? 'dark' : 'light']);
   const [edge] = useState(() => Dimensions.get('window').width / 2 + 45);
   const t = useRef(new Animated.Value(0)).current; // seconds
-  const started = useRef(false);
+  const e = useRef(new Animated.Value(0)).current; // seconds since it started to leave
+  const shown = useRef(new Animated.Value(1)).current;
+  // Where things go. Values, because the page decides them after everything here is drawn.
+  const to = useRef({
+    nameX: new Animated.Value(0), nameY: new Animated.Value(0), nameSize: new Animated.Value(0),
+    iconX: new Animated.Value(0), iconY: new Animated.Value(0), iconSize: new Animated.Value(0), ring: new Animated.Value(1),
+  }).current;
+  const now = useRef({ started: false, told: false, left: false, w: 0, h: 0, page: null as Page | null }).current;
 
   useEffect(() => {
-    const id = setTimeout(() => setDone(true), SECONDS * 1000 + 1500);
+    const id = setTimeout(() => setDone(true), (SECONDS + WAIT + LEAVE.SECONDS + 1) * 1000);
     return () => clearTimeout(id);
   }, []);
 
+  const fade = (duration: number) => Animated.timing(shown, { toValue: 0, duration, useNativeDriver: true }).start(() => setDone(true));
+
+  /** Goes once the story is told AND the page is ready. `anyway`: it has waited long enough. */
+  const leave = useCallback((anyway = false) => {
+    if (now.left || !now.told || !(now.page || anyway)) return;
+    now.left = true;
+    // The name can only become the page's title if the page is in the same light.
+    if (!now.page?.home || isDark() !== (c === PALETTE.dark)) { fade(320); return; }
+    const { top, bottom } = now.page;
+    // Landing.tsx's header: `lg` in from the left, `sm` under the notch, centred on its 36 point button.
+    const text = 22 * PixelRatio.getFontScale();
+    const size = text / 30;
+    to.nameX.setValue(spacing.lg + (NAME_WIDTH * size) / 2 - now.w / 2);
+    to.nameY.setValue(top + spacing.sm + Math.max(36, text * 1.21) / 2 - (now.h / 2 + 100));
+    to.nameSize.setValue(size - 1);
+    const tab = libraryTab(now.w, now.h, bottom);
+    to.iconX.setValue(tab.x - now.w / 2);
+    to.iconY.setValue(tab.y - now.h / 2);
+    to.iconSize.setValue(tab.icon / 100 - 1);
+    to.ring.setValue(tab.slot / 148);
+    Animated.timing(e, {
+      toValue: LEAVE.SECONDS, duration: LEAVE.SECONDS * 1000, easing: Easing.linear, useNativeDriver: true,
+    }).start(() => setDone(true));
+  }, []);
+  const ready = useCallback((page: Page) => { now.page = page; leave(); }, []);
+
   if (done) return null;
 
-  const start = () => {
-    if (started.current) return;
-    started.current = true;
+  const start = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    now.w = layout.width; now.h = layout.height;
+    if (now.started) return;
+    now.started = true;
     SplashScreen.hide();
     AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then(still => {
-      // Reduce Motion: the icon holds still and fades. No reels, no search.
-      if (still) t.setValue(FADE_FROM);
+      // Reduce Motion: the icon holds still and fades. No reels, no search, nothing flies.
+      if (still) { now.left = true; t.setValue(SECONDS); fade(160); return; }
       Animated.timing(t, {
         toValue: SECONDS,
-        duration: still ? 160 : SECONDS * 1000,
+        duration: SECONDS * 1000,
         delay: 60, // one beat for the native splash to actually come down
         easing: Easing.linear,
         useNativeDriver: true,
-      }).start(() => setDone(true));
+      }).start(() => { now.told = true; leave(); setTimeout(() => leave(true), WAIT * 1000); });
     });
   };
 
   const on = (track: Track) => t.interpolate(track);
+  const go = (track: Track, by: Animated.Value) => Animated.multiply(e.interpolate(track), by);
   const card = (x: number, w: number, h: number, r: number, color: string) => (
     <View style={[box(w * U, h * U, x * U, 0, r * U), { backgroundColor: color }]} />
   );
@@ -133,8 +196,32 @@ export const Opening = memo(function Opening() {
       needsOffscreenAlphaCompositing
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: c.bg, opacity: on(FADE) }]}
+      style={[StyleSheet.absoluteFill, styles.cover, { opacity: shown }]}
     >
+      <Underneath onReady={ready} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: e.interpolate(LEAVE.cover) }]} />
+      <Animated.View style={[box(148, 148), styles.ring, { opacity: e.interpolate(LEAVE.ring), transform: [
+        { translateX: to.iconX }, { translateY: to.iconY }, { scale: Animated.multiply(e.interpolate(LEAVE.ringSize), to.ring) },
+      ] }]} />
+
+      {/* Under the icon, so on its way up it slips behind the cards instead of across them. */}
+      <Animated.View
+        style={[box(240, 40, 0, 100), styles.nameBox, { opacity: on(NAME.shown), transform: [
+          { translateX: go(LEAVE.name, to.nameX) }, { translateY: Animated.add(on(NAME.y), go(LEAVE.name, to.nameY)) },
+          { scale: Animated.add(1, go(LEAVE.name, to.nameSize)) },
+        ] }]}
+      >
+        <Words style={[styles.name, { color: c.name }]}>Findable</Words>
+      </Animated.View>
+
+      {/* The icon, as one thing. Only as big as itself, so fading it on Android stays cheap. */}
+      <Animated.View
+        needsOffscreenAlphaCompositing
+        style={[box(160, 160), { opacity: e.interpolate(LEAVE.icon), transform: [
+          { translateX: go(LEAVE.iconX, to.iconX) }, { translateY: go(LEAVE.iconY, to.iconY) },
+          { scale: Animated.add(1, go(LEAVE.iconY, to.iconSize)) },
+        ] }]}
+      >
       {card(-76, 80, 98, 20, c.far)}
       {card(76, 80, 98, 20, c.far)}
       {card(-40, 100, 148, 24, c.near)}
@@ -170,7 +257,8 @@ export const Opening = memo(function Opening() {
         {play(c.near)}
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: on(LIT) }]}>{play(PLAY)}</Animated.View>
       </Animated.View>
-      <Animated.View style={[box(148, 148, -4, -8, 74), styles.ring, { opacity: on(RING.shown), transform: [{ scale: on(RING.size) }] }]} />
+      <Animated.View style={[box(148, 148, -4, -8), styles.ring, { opacity: on(RING.shown), transform: [{ scale: on(RING.size) }] }]} />
+      </Animated.View>
 
       <Animated.View
         needsOffscreenAlphaCompositing
@@ -183,10 +271,6 @@ export const Opening = memo(function Opening() {
         <Words style={[styles.query, { color: c.ink }]}>{QUERY}</Words>
         <Animated.View style={[styles.strip, { backgroundColor: c.sheet, opacity: on(CURSOR), transform: [{ translateX: on(TYPED) }] }]} />
       </Animated.View>
-
-      <Animated.View style={[box(240, 40, 0, 100), { opacity: on(NAME.shown), transform: [{ translateY: on(NAME.y) }] }]}>
-        <Words style={[styles.name, { color: c.ink }]}>Findable</Words>
-      </Animated.View>
     </Animated.View>
   );
 });
@@ -195,10 +279,13 @@ const styles = StyleSheet.create({
   cover: { zIndex: 1000 },
   reel: { borderRadius: 13 },
   outline: { position: 'absolute', left: -7.5, right: -7.5, top: -7.5, bottom: -7.5, borderRadius: 20, borderWidth: 5, borderColor: PLAY },
-  ring: { borderWidth: 2.5, borderColor: PLAY },
+  ring: { borderRadius: 74, borderWidth: 2.5, borderColor: PLAY },
   search: { borderWidth: 1.5, overflow: 'hidden' },
   glass: { position: 'absolute', left: 15, top: 12 },
   query: { position: 'absolute', left: 48.5, top: 10.5, lineHeight: 24, fontFamily: typeface.bodyBold, fontSize: 19 },
   strip: { position: 'absolute', left: 50, top: 11.5, width: 140, height: 22, borderLeftWidth: 2, borderLeftColor: PLAY },
-  name: { textAlign: 'center', lineHeight: 40, fontFamily: typeface.wordmark, fontSize: 30, letterSpacing: -0.8 },
+  // Same face, same spacing for its size and no line height, exactly as `Wordmark` in kit.tsx: at the
+  // end of the move this lies on top of the page's own title, and any difference is a visible jump.
+  nameBox: { justifyContent: 'center' },
+  name: { textAlign: 'center', fontFamily: typeface.wordmark, fontSize: 30, letterSpacing: -0.75 },
 });

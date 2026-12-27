@@ -191,6 +191,7 @@ export function Landing({ onEnter }: { onEnter: () => void }) {
         locations={hazeLocations}
         style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
       />
+      {/* ⚠️ THE OPENING LANDS ON THIS TITLE. Move or resize it and change `leave` in Opening.tsx too. */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Wordmark size={22} />
         <Pressable
