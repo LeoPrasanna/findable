@@ -1,29 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Platform, ScrollView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Icon } from '../components/Icon';
-import { api } from '../services/api';
+import { api, OFFLINE } from '../services/api';
 import { fetchClientMetadata } from '../services/clientExtract';
 import { getCachedUsage, refreshUsage } from '../services/usageCache';
 import { resetsAtLabel } from '../services/quotaReset';
 import * as haptics from '../services/haptics';
 import { Pressable } from '../components/Pressable';
+import { SAVED, STEP_MS, SaveButton } from '../components/SaveButton';
 import { SaveTour } from '../components/SaveTour';
-import { Label, Body, Title, Rule, Index, GhostButton, FilledButton } from '../components/kit';
-import { colors, spacing, font, tracking, typeface, motion, themed } from '../constants/theme';
-
-const STEPS = [
-  { text: 'Checking the link' },
-  { text: 'Saving your card' },
-  { text: 'Handing off to the AI' },
-] as const;
-
-// Saves return in well under a second now (extraction runs in the background),
-// so the arc is quick — the steps still get their moment without faking work.
-const STEP_DELAYS = [0, 350, 800];
-const N = STEPS.length;
+import { Label, Body, Title } from '../components/kit';
+import { colors, spacing, font, typeface, themed } from '../constants/theme';
 
 function parseError(e: any): string {
   // api.ts already extracts FastAPI's `detail`, so e.message is the plain
@@ -36,7 +26,7 @@ function parseError(e: any): string {
   if (detail.includes('Could not extract')) return "Could not read this URL. Check it's a public Reel, Short, TikTok or Threads post and try again.";
   if (detail.includes('login') || detail.includes('private')) return 'This content is private or requires login. Findable can only save public content.';
   if (detail.includes('fetch') || detail.includes('Network'))
-    return "Can't reach the server. Make sure the backend is running on port 8000.";
+    return OFFLINE;
   return detail || 'Something went wrong. Try again.';
 }
 
@@ -55,9 +45,9 @@ export default function SaveScreen() {
    */
   const { url: sharedUrl } = useLocalSearchParams<{ url?: string }>();
   const [url, setUrl] = useState(typeof sharedUrl === 'string' ? sharedUrl : '');
-  const [loading, setLoading] = useState(false);
-  const [stepIdx, setStepIdx] = useState(0);
-  const [success, setSuccess] = useState(false);
+  /** What the button says: null is ready, then its three steps, then SAVED. */
+  const [step, setStep] = useState<number | null>(null);
+  const loading = step !== null;
   const [error, setError] = useState('');
   // null = don't know yet (or the check failed). Only a hard 0 shows the notice,
   // so a slow or broken usage call never invents a limit the user isn't at.
@@ -71,7 +61,6 @@ export default function SaveScreen() {
   );
   const aiExhausted = aiRemaining === 0;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const pulse = useRef(new Animated.Value(1)).current;
 
   // Seeded from the login-time fetch, then refreshed. The seed matters here:
   // this drives the "you're out of AI actions for today" notice, and the whole
@@ -112,33 +101,18 @@ export default function SaveScreen() {
       : 'No link to paste. Copy one, then tap the box.');
   };
 
-  // The one running animation on this screen: the active step's label breathes.
-  // Opacity only — this direction's motion rule allows colour and opacity, and
-  // nothing else. (The bouncing robot that used to live here was the single most
-  // off-system element in the app.)
-  useEffect(() => {
-    if (!loading) return;
-    const blink = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 0.4, duration: 600, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 1, duration: 600, useNativeDriver: true }),
-    ]));
-    blink.start();
-    return () => { blink.stop(); };
-  }, [loading]);
-
+  // The steps go by the clock: the server answers once, when all of it is done.
   const startStepTimers = () => {
-    setStepIdx(0);
-    STEP_DELAYS.forEach((delay, i) => {
-      if (i === 0) return;
-      timers.current.push(setTimeout(() => setStepIdx(i), delay));
-    });
+    setStep(0);
+    for (let i = 1; i < SAVED; i++) timers.current.push(setTimeout(() => setStep(i), i * STEP_MS));
   };
   const clearStepTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
   const handleSave = async () => {
     const trimmed = url.trim();
     if (!trimmed) { setError('Paste a link first.'); return; }
-    setLoading(true); setError(''); startStepTimers();
+    setError(''); startStepTimers();
+    const began = Date.now();
     try {
       // Kick the device-side metadata fetch off FIRST but don't await it here —
       // it runs alongside the save so the card still appears immediately. It only
@@ -154,19 +128,20 @@ export default function SaveScreen() {
         .then((meta) => (meta ? api.sendClientMetadata(reel.id, meta) : null))
         .catch(() => {});
 
+      // An answer in half a second would skip past steps nobody had time to read.
+      const early = SAVED * STEP_MS - (Date.now() - began);
+      if (early > 0) await new Promise(r => setTimeout(r, early));
+
       clearStepTimers();
       haptics.success();
-      // A short success beat completes the sequence before the card opens —
-      // feedback first, then navigation.
-      setStepIdx(N - 1);
-      setSuccess(true);
-      setTimeout(() => router.replace(`/reel/${reel.id}`), 650);
+      // The tick lands before the card opens: feedback first, then navigation.
+      setStep(SAVED);
+      setTimeout(() => router.replace(`/reel/${reel.id}`), 550);
     } catch (e: any) {
       clearStepTimers();
       haptics.error();
       setError(parseError(e));
-      setLoading(false);
-      setStepIdx(0);
+      setStep(null);
     }
   };
 
@@ -223,42 +198,6 @@ export default function SaveScreen() {
           </View>
         )}
 
-        {/* Progress — numbered rows, the same archival grammar as the rest of
-            the app. A row is done, running, or waiting; the state is a word and
-            a mark, never a colour. */}
-        {loading && (
-          <View style={styles.progress}>
-            <Rule />
-            {STEPS.map((step, i) => {
-              const done = i < stepIdx || success;
-              const active = i === stepIdx && !success;
-              return (
-                <View key={i}>
-                  <View style={styles.stepRow}>
-                    <Index n={i + 1} style={styles.stepIndex} />
-                    <Animated.Text
-                      style={[
-                        styles.stepText,
-                        (done || active) && styles.stepTextOn,
-                        active && { opacity: pulse },
-                      ]}
-                    >
-                      {step.text}
-                    </Animated.Text>
-                    {done
-                      ? <Icon name="checkmark" size={14} color={colors.textPrimary} />
-                      : <View style={[styles.stepMark, active && styles.stepMarkOn]} />}
-                  </View>
-                  <Rule />
-                </View>
-              );
-            })}
-            <Label style={styles.stepCount}>
-              {success ? 'Saved — opening your card' : `Step ${stepIdx + 1} of ${N}`}
-            </Label>
-          </View>
-        )}
-
         {/* Gone once there is a link: what is left to do then is to save it. */}
         {!loading && !url && <SaveTour />}
       </ScrollView>
@@ -267,18 +206,7 @@ export default function SaveScreen() {
           The primary action used to sit below eight paragraphs of notes, out of sight.
           What is above it scrolls on a small phone; the button does not move. */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-        {loading ? (
-          <GhostButton
-            label={success ? 'Saved' : `Working  ${stepIdx + 1}/${N}`}
-            disabled
-          />
-        ) : (
-          <FilledButton
-            label="Save & summarize"
-            trailing="→"
-            onPress={handleSave}
-          />
-        )}
+        <SaveButton step={step} onPress={handleSave} />
       </View>
     </View>
   );
@@ -334,20 +262,6 @@ const styles = themed(() => StyleSheet.create({
   },
   quotaText: { flex: 1 },
   errorText: { flex: 1, fontSize: font.sm, lineHeight: 20 },
-
-  progress: { marginTop: spacing.xl },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
-  stepIndex: { width: 22 },
-  stepText: {
-    flex: 1,
-    color: colors.textTertiary,
-    fontFamily: typeface.body,
-    fontSize: font.md,
-  },
-  stepTextOn: { color: colors.textPrimary },
-  stepMark: { width: 8, height: 8, borderWidth: 1, borderColor: colors.ghostLine },
-  stepMarkOn: { borderColor: colors.textPrimary },
-  stepCount: { marginTop: spacing.md },
 
   footer: {
     paddingHorizontal: spacing.lg,

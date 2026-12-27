@@ -54,8 +54,10 @@ Icon 58 ("Steps": a bookmark with cards stepping back either side) replaces the 
 bookmark everywhere: iPhone, Android round, Android tinted, favicon, native splash (now
 with its own dark drawing, 125pt wide instead of 47). `components/Opening.tsx` plays over the
 app on a cold start: your reels slide in as the icon's cards, "that pasta reel" is typed in a
-search box, that one comes up, and "Findable" is the answer. 2 seconds, then a 0.2 second fade
-(owner's pick, 2026-12-26; it replaced a 1.8 second shuffle of plain cards).
+search box, that one comes up, and "Findable" is the answer (owner's pick, 2026-12-26; it
+replaced a 1.8 second shuffle of plain cards). After those 2 seconds it waits for the home page,
+1.5 seconds at most, and then hands over in 0.9: the name becomes that page's title and the icon
+drops into the Library tab. Anywhere but home, or with Reduce Motion on, it only fades.
 
 - [ ] 👤 🔴 **Trademark check on the icon before a public launch.** 33 rival App Store icons
   were compared by eye and none match, but several use a bookmark. That is not a legal check.
@@ -64,6 +66,12 @@ search box, that one comes up, and "Findable" is the answer. 2 seconds, then a 0
   Android themed icons (the old file was a solid square there, the new one is see-through).
   Also that the cursor sits right after each letter: that only holds in Inter, which loads after
   the first draw (`Words` in Opening.tsx). Checked in a browser only.
+- [ ] 👤 **Watch the opening land on the home page, on both phones.** "Findable" should become the
+  title with no jump, and the icon should drop into the middle of the Library tab, including with
+  larger text switched on. Off by a little: `leave` in Opening.tsx and `libraryTab` in tabBarSize.ts.
+- [ ] 👤 **Save one link on both phones and watch the button** (`components/SaveButton.tsx`). It holds
+  each step 0.4 seconds, so a quick save opens its card about 0.7 seconds later than it used to.
+  Feels slow: lower `STEP_MS`.
 - [ ] 👤 **Try the + screen on an iPhone.** The box only pastes now, with no keyboard. Copy a link
   from Instagram, YouTube and Safari in turn: each should land, after one "Allow Paste" question.
 - [ ] 👤 **Watch the four pictures under the paste box on both phones** (`components/SaveTour.tsx`,
