@@ -56,6 +56,7 @@ names no day. Reminders are planned for 23 March until a day is chosen, so the f
 - [ ] 👤 **Settle the app's name** before the page is shared widely. The page and its first clip both show it.
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
+- [ ] 👤 **Delete the six test rows** (31 December) from the Notion table before sharing the page: the number on it counts them.
 - [ ] 🔴 👤 **Brevo and a domain by 17 January**, for the reminders. Notion can't send email.
 - [ ] 👤 **Early Pro price (₹100, €5 or $5 for 3 months, first 258 people):** the page only asks who would pay. It says
   the same 3 months are planned to cost €18 in the EU and the UK, from the old €5.99 a month: confirm it. Choose a
