@@ -81,6 +81,7 @@
 </dialog>
 <dialog id="deal" aria-labelledby="dealname">
   <form method="dialog">
+    <button class="x" value="no" aria-label="Close and join without Pro"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="dealname" tabindex="-1" autofocus>Want to add Pro first?</h2>
     <p class="price"><b class="now">US$5</b> for 3 months</p>
     <span class="today">✓ Nothing to pay today</span>
@@ -127,7 +128,8 @@ early.onchange = label; country.onchange = onpageshow = price; price(); // pages
 const relay = 'https://ymclmbmmwtczspnmccsy.supabase.co/functions/v1/waitlist';
 // Joining without Pro brings up its price, once. Every answer joins them, and so does closing it.
 let asked;
-join.onsubmit = e => { e.preventDefault(); if (early.checked || asked) save(); else { asked = true; deal.showModal(); } };
+join.onsubmit = e => { e.preventDefault(); if (early.checked || asked) save(); else { asked = Date.now(); deal.showModal(); } };
+deal.onclick = e => { if (e.target === deal && Date.now() - asked > 400) deal.close(); }; // 400: a second tap on Join must not answer for them
 deal.onclose = () => { if (deal.returnValue === 'yes') early.checked = true; save(); };
 onpagehide = () => { if (deal.open) navigator.sendBeacon(relay, new URLSearchParams(new FormData(join))); }; // left without answering: they had already pressed join
 async function save() {
