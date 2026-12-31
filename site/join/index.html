@@ -48,7 +48,7 @@
         <button class="b go" id="go"><span>Join the waitlist</span></button>
         <small><b class="free">Free to join.</b> By joining you agree to get emails about Findable, and you can unsubscribe from any of them. <a href="../privacy.html#waitlist">How we use your details</a></small>
       </form>
-      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><p id="tester" hidden>Thanks for offering to test it. We’ll email you when testing starts.</p><p>We plan to launch in March or April 2027. We’ll send you a few reminders before then, and an email on the day.</p><p>Don’t want these emails? Tell us at <a href="mailto:findable.support.app@gmail.com?subject=Take%20me%20off%20the%20waitlist">findable.support.app@gmail.com</a> and we’ll take you off the list.</p></div>
+      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><div id="tester" hidden><p>We’re adding you to our test group. We’ll email you when the app is ready to try.</p><p>If you like what you see, you can get 3 months of Pro for <span class="now">US$5</span>. That price is for the first 258 people who pay. There’s nothing to pay today.</p></div><p>We plan to launch in March or April 2027. We’ll send you a few reminders before then, and an email on the day.</p><p>Don’t want these emails? Tell us at <a href="mailto:findable.support.app@gmail.com?subject=Take%20me%20off%20the%20waitlist">findable.support.app@gmail.com</a> and we’ll take you off the list.</p></div>
     </div>
   </div>
 </div>
@@ -153,7 +153,7 @@ async function save() {
   try {
     const r = await fetch(relay, { method: 'POST', body, signal: AbortSignal.timeout(20000) });
     const { ok, say } = await r.json();
-    if (ok) { done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; paid.hidden = !body.has('pro'); tester.hidden = !/Android|iPhone/.test(body.get('test')); join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); joined('reload'); }
+    if (ok) { done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; tester.hidden = !/Android|iPhone/.test(body.get('test')); paid.hidden = !body.has('pro') || !tester.hidden; join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); joined('reload'); }
     else fail(say);
   } catch { fail('That didn’t save. Check your connection and press the button again.'); }
   go.disabled = false; label();
