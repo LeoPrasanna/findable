@@ -30,10 +30,10 @@ account). Its check: `node --experimental-strip-types relay/waitlist/index.test.
 ⚠️ Keep it out of a folder called `supabase/`. The Supabase GitHub integration watches that folder and is
 linked to PRODUCTION (docs/ENVIRONMENTS.md), so a merge could deploy it there. Deploy by hand to `savehere-dev`.
 
-**One row per person.** Joining again with the same email, under any name, adds no row. Capitals, `+tags` and the
-dots in a Gmail address don't make it a different email. What they said first stays; only empty answers are filled
-in, so a later yes to Pro isn't lost. They see the same "You're in" as everyone else, so nobody can use the page to
-find out who has joined.
+**One row per person.** Joining again with the same email, under any name, adds no row. Capitals, `+tags` and
+the dots in a Gmail address don't make it a different email. What they said first stays; only empty answers
+are filled in, so a later yes to Pro isn't lost. A later yes to testing also replaces a "No thanks". They see
+the same "You're in" as everyone else, so nobody can use the page to find out who has joined.
 
 **Any address that can get email** (owner's choice, 31 December 2026): college, work and own-domain addresses are all
 welcome. The relay asks the internet's address book (DNS) whether the part after the @ takes email. It refuses made-up
@@ -68,6 +68,7 @@ back from: until it is chosen, plan for 23 March, which means 17 January (65 day
 
 ## Before money is taken
 
+- **Open testing first, then email the price.** People who offer to test are told they can try the app, and buy if they like it.
 - The price is in `site/join/index.html` (₹100 in India, €5 in the EU and the UK, US$5 elsewhere, by the country they pick; Notion shows that one as $5), in `PRO` in the relay,
   and in `site/terms.html`. The page says "the first 258 people who pay": stop at 258.
 - Pick the payment company, name it in `site/privacy.html` section 4, and email the link to the list.

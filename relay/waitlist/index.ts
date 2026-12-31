@@ -108,11 +108,11 @@ async function join(raw: string) {
     ...(pro && { 'Would pay': { select: { name: pro } } }),
     ...(phone && { Phone: { phone_number: phone } }),
   };
-  // One row per person. Joining again keeps what they said first and only fills in what was empty, such as a yes to Pro.
+  // One row per person. Joining again keeps what they said first and only fills in what was empty, such as a yes to Pro. A yes to testing also replaces a "No thanks".
   // They see the same "You're in" as everyone, so nobody can use this page to find out who has joined.
   const row = await already(who).catch(e => { console.error('waitlist: could not look for a repeat:', e.message); }); // a repeat is better than losing someone
   if (row) {
-    const empty = Object.entries(properties).filter(([k]) => { const p = row.properties[k], v = p?.[p.type]; return !v || v.length === 0; });
+    const empty = Object.entries(properties).filter(([k]) => { const p = row.properties[k], v = p?.[p.type]; return !v || v.length === 0 || (v.name === 'No thanks' && test !== v.name); });
     if (empty.length) await notion(`pages/${row.id}`, { properties: Object.fromEntries(empty) }, 'PATCH');
     return reply(200, { ok: true });
   }
