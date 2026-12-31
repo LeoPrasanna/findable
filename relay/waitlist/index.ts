@@ -6,14 +6,18 @@ const TABLE = '44327e47-76e1-8119-9663-000b6d332109'; // useless without the key
 const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else']; // the last one left the page for a box to type in; a page opened before that can still send it
 const TEST = ['iPhone', 'Android', 'No thanks'];
 const PRO = ['₹100', '€5', '$5'];
+// Any address that can get email is welcome: college, work, own domain (owner's choice, 2026-12-31). These two kinds also get email, but never reach the person.
+const MISSPELLED = 'bmail fmail gail gamil ggmail gmaail gmai gmaiil gmaol gmil gmmail gmqil gmsil gmzil gnail gimail hmail hotmai hotmali hotmil htmail ciloud iccloud iclod iclou icluod iicloud iloud ooutlook oulook oultook outloko outloo outlookk outloook outolok outook outtlook ouutlook uotlook utlook'.split(' ').map(n => n + '.com');
+// ponytail: only the best-known throwaway inboxes. New ones appear every week; the confirmation email is what catches those.
+const NOT_THEIRS = new Set([...MISSPELLED, ...'gmail.net outlook.co outlook.cm outlook.net icloud.co icloud.cm mailinator.com yopmail.com guerrillamail.com sharklasers.com grr.la maildrop.cc getnada.com dispostable.com mail.tm temp-mail.org tempmail.com trashmail.com 10minutemail.com'.split(' ')]);
 
 const reply = (status: number, body: unknown, more = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': SITE, vary: 'origin', ...more } });
 
-async function notion(path: string, body: unknown): Promise<any> {
+async function notion(path: string, body: unknown, method = 'POST'): Promise<any> {
   for (let again = true; ; again = false) {
     const r = await fetch('https://api.notion.com/v1/' + path, {
-      method: 'POST',
+      method,
       headers: { authorization: `Bearer ${Deno.env.get('NOTION_TOKEN')}`, 'notion-version': '2026-03-11', 'content-type': 'application/json' },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(8000),
@@ -35,47 +39,84 @@ function tooMany(who: string) {
   return times.length >= 20; // one mobile network can put many people behind one address
 }
 
+// The same inbox however it is typed: capitals and +tags, and the dots Gmail ignores. Same rule as normalize_email in backend/app/entitlements.py.
+function inbox(email: string) {
+  let [name, at] = email.toLowerCase().split('@');
+  name = name.split('+')[0];
+  if (at === 'gmail.com' || at === 'googlemail.com') { name = name.replaceAll('.', ''); at = 'gmail.com'; }
+  return `${name}@${at}`;
+}
+
+async function getsMail(at: string) {
+  if (NOT_THEIRS.has(at)) return false;
+  try { return (await Deno.resolveDns(at, 'MX', { signal: AbortSignal.timeout(3000) })).some(m => m.exchange.length > 1); } // "." means "we take no email"
+  catch (e) {
+    if (e instanceof Deno.errors.NotFound) return false;
+    console.error('waitlist: could not check an email domain:', (e as Error).name); // our problem, not theirs: let them in
+    return true;
+  }
+}
+
+async function* rows(which = '') {
+  for (let cursor: string | undefined, page = 0; page < 100; page++) {
+    const r = await notion(`data_sources/${TABLE}/query${which}`, { page_size: 100, ...(cursor && { start_cursor: cursor }) });
+    yield* r.results.filter((row: any) => row.properties?.Email?.email);
+    if (!r.has_more) return;
+    cursor = r.next_cursor;
+  }
+}
+
 // ponytail: reads the whole list once a minute at most. Past a few thousand people, remember it for longer.
 let counted = { n: 0, at: 0 };
 async function count() {
   if (Date.now() - counted.at < 60_000) return counted.n;
-  const emails = new Set<string>();
-  for (let cursor: string | undefined, page = 0; page < 100; page++) {
-    const r = await notion(`data_sources/${TABLE}/query?filter_properties=Email`, { page_size: 100, ...(cursor && { start_cursor: cursor }) });
-    for (const row of r.results) { const e = row.properties?.Email?.email; if (e) emails.add(e.toLowerCase()); }
-    if (!r.has_more) break;
-    cursor = r.next_cursor;
-  }
-  counted = { n: emails.size, at: Date.now() };
+  const people = new Set<string>();
+  for await (const row of rows('?filter_properties=Email')) people.add(inbox(row.properties.Email.email));
+  counted = { n: people.size, at: Date.now() };
   return counted.n;
+}
+
+// ponytail: reads the list on every sign-up, one request per 100 people. Past a thousand, look for a filter (Notion doesn't document one for emails).
+// Two sign-ups in the same instant could both get through; the number still counts them once.
+async function already(who: string) {
+  for await (const row of rows()) if (inbox(row.properties.Email.email) === who) return row;
 }
 
 async function join(raw: string) {
   // The page doesn't ask for a phone or a wish now; they still work if it does again.
   const form = new URLSearchParams(raw), get = (k: string) => (form.get(k) ?? '').trim();
   if (get('website')) return reply(200, { ok: true }); // only a bot fills in the hidden field
-  const name = get('name'), email = get('email'), phone = get('phone'), test = get('test'), pro = get('pro'), want = get('want'), other = get('other'), place = get('place');
+  const name = get('name'), email = get('email').toLowerCase(), phone = get('phone'), test = get('test'), pro = get('pro'), want = get('want'), other = get('other'), place = get('place');
   const saves = [...new Set(form.getAll('saves'))].filter(Boolean); // as many as they like
   if (!name || name.length > 60) return reply(400, { say: 'Please check your first name.' });
-  if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return reply(400, { say: 'Please check your email address.' });
+  if (email.length > 200 || !/^[a-z0-9_][^\s@]*@[^\s@]+\.[^\s@]{2,}$/.test(email)) return reply(400, { say: 'Please check your email address.' });
+  const who = inbox(email);
+  if (who.endsWith('@gmail.com') && !/^[a-z0-9]{6,30}@/.test(who)) return reply(400, { say: 'Please check your email address.' }); // Gmail gives out nothing shorter
+  if (!await getsMail(email.split('@')[1])) return reply(400, { say: 'We can’t email that address. Please check the spelling, or use your everyday email.' });
   if (phone && !/^\+?[\d\s().-]{6,24}$/.test(phone)) return reply(400, { say: 'Please check your phone number, or leave it empty.' });
   if (want.length > 1000 || place.length > 100 || other.length > 60) return reply(400, { say: 'One of your answers is too long.' });
   if (saves.some(s => !SAVES.includes(s)) || (test && !TEST.includes(test)) || (pro && !PRO.includes(pro))) return reply(400, { say: 'Please pick one of the choices shown.' });
   const from = /^[a-z]{1,20}(-[a-z]{1,20})?$/.test(get('from')) ? get('from') : 'general';
   const text = (s: string) => [{ text: { content: s } }];
-  await notion('pages', {
-    parent: { type: 'data_source_id', data_source_id: TABLE },
-    properties: {
-      Name: { title: text(name) }, Email: { email }, 'Came from': { rich_text: text(from) },
-      ...(saves.length > 0 && { 'Saves most': { multi_select: saves.map(name => ({ name })) } }),
-      ...(other && { 'Also saves': { rich_text: text(other) } }),
-      ...(want && { 'Wants from the app': { rich_text: text(want) } }),
-      ...(place && { 'City and country': { rich_text: text(place) } }),
-      ...(test && { 'Wants to test': { select: { name: test } } }),
-      ...(pro && { 'Would pay': { select: { name: pro } } }),
-      ...(phone && { Phone: { phone_number: phone } }),
-    },
-  });
+  const properties = {
+    Name: { title: text(name) }, Email: { email }, 'Came from': { rich_text: text(from) },
+    ...(saves.length > 0 && { 'Saves most': { multi_select: saves.map(name => ({ name })) } }),
+    ...(other && { 'Also saves': { rich_text: text(other) } }),
+    ...(want && { 'Wants from the app': { rich_text: text(want) } }),
+    ...(place && { 'City and country': { rich_text: text(place) } }),
+    ...(test && { 'Wants to test': { select: { name: test } } }),
+    ...(pro && { 'Would pay': { select: { name: pro } } }),
+    ...(phone && { Phone: { phone_number: phone } }),
+  };
+  // One row per person. Joining again keeps what they said first and only fills in what was empty, such as a yes to Pro.
+  // They see the same "You're in" as everyone, so nobody can use this page to find out who has joined.
+  const row = await already(who).catch(e => { console.error('waitlist: could not look for a repeat:', e.message); }); // a repeat is better than losing someone
+  if (row) {
+    const empty = Object.entries(properties).filter(([k]) => { const p = row.properties[k], v = p?.[p.type]; return !v || v.length === 0; });
+    if (empty.length) await notion(`pages/${row.id}`, { properties: Object.fromEntries(empty) }, 'PATCH');
+    return reply(200, { ok: true });
+  }
+  await notion('pages', { parent: { type: 'data_source_id', data_source_id: TABLE }, properties });
   counted.at = 0; // so the person who just joined is in the number they see next
   return reply(200, { ok: true });
 }

@@ -13,7 +13,8 @@ a key in this repo: it is public.
 
 1. Signed in as `findable.support.app@gmail.com`, open https://app.notion.com/developers/connections →
    New connection. Name "Findable website", authentication "API token", Create connection.
-2. Configuration → Capabilities: only **Read content** and **Insert content**, and **No user information**.
+2. Configuration → Capabilities: only **Read content**, **Update content** and **Insert content**, and **No user information**.
+   Update is for people who join twice: see below.
 3. Content access → Edit access → pick the page **Findable**.
 4. Copy the API token into Supabase: the staging project → Edge Functions → Secrets → name
    **`NOTION_TOKEN`**. Nowhere else.
@@ -28,6 +29,16 @@ account). Its check: `node --experimental-strip-types relay/waitlist/index.test.
 
 ⚠️ Keep it out of a folder called `supabase/`. The Supabase GitHub integration watches that folder and is
 linked to PRODUCTION (docs/ENVIRONMENTS.md), so a merge could deploy it there. Deploy by hand to `savehere-dev`.
+
+**One row per person.** Joining again with the same email, under any name, adds no row. Capitals, `+tags` and the
+dots in a Gmail address don't make it a different email. What they said first stays; only empty answers are filled
+in, so a later yes to Pro isn't lost. They see the same "You're in" as everyone else, so nobody can use the page to
+find out who has joined.
+
+**Any address that can get email** (owner's choice, 31 December 2026): college, work and own-domain addresses are all
+welcome. The relay asks the internet's address book (DNS) whether the part after the @ takes email. It refuses made-up
+domains, common misspellings such as `gmial.com`, and the best-known throwaway inboxes (`NOT_THEIRS` in the relay).
+If that lookup fails, the person is let in. A real-looking address can still be fake: the confirmation email settles it.
 
 It accepts sign-ups only from our site's address (`SITE` in the file: change it with the domain), checks
 every answer, and allows 20 tries per network in ten minutes. If Notion doesn't answer, the person sees
