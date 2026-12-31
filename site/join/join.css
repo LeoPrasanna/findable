@@ -33,7 +33,9 @@ legend span { font-weight: 400; color: #666 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; position: relative }
 .chips label { display: block; font-weight: 400; font-size: 16px }
 .chips [type=checkbox], .chips [type=radio] { position: absolute; opacity: 0; width: 1px; padding: 0 }
-.chips span { display: block; padding: 10px 16px; border: 1px solid #8a8a8a; border-radius: 99px; cursor: pointer }
+.chips span, .chips button { display: block; padding: 10px 16px; border: 1px solid #8a8a8a; border-radius: 99px; cursor: pointer }
+.chips button { background: #000; border-color: #000; color: #fff; font: inherit; font-size: 16px }
+.chips button:disabled { opacity: .5 }
 .chips input:checked + span { background: #000; border-color: #000; color: #fff }
 .chips input:focus-visible + span { outline: 3px solid #E96B34; outline-offset: 2px }
 .chips [name=other] { width: auto; max-width: 100%; field-sizing: content; min-width: 154px; padding: 10px 16px; border-radius: 99px; font-size: 16px; text-overflow: ellipsis }
@@ -43,6 +45,8 @@ legend span { font-weight: 400; color: #666 }
 .b:disabled { opacity: .55; cursor: default }
 .done { padding: 26px; background: #f2f2f2; border-radius: 20px }
 .done p { margin-top: 12px; overflow-wrap: anywhere }
+.done fieldset { margin: 20px 0 }
+.done legend { font-size: 17px }
 .done:focus { outline: 0 }
 .trap { position: absolute; left: -9999px }
 details { border-bottom: 1px solid #e3e3e3; padding: 18px 0 }
