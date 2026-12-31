@@ -54,6 +54,13 @@ answers = [[200, { results: [row('z@gmail.com')], has_more: true, next_cursor: '
 answers = [[500, { code: 'x' }]]; list = []; assert.equal((await post(good))[0], 200); assert.ok(added()); // can't look: save them anyway
 await post({ ...good, email: 'Asha.RK@Gmail.com' }); assert.equal(added().Email.email, 'asha.rk@gmail.com');
 
+// Joined a second ago and Notion's list doesn't show them yet: still one row, and the testing answer lands in it.
+list = []; const fresh = { ...good, email: 'fresh.one@gmail.com' }, made = row('fresh.one@gmail.com', said(null)); made.properties['Wants to test'].select = null;
+answers = [[200, { results: [] }], [200, made]]; await post(fresh); assert.ok(added());
+answers = [[200, { ...made, properties: { ...made.properties, ...said('Android') } }]]; await post({ ...fresh, test: 'Android' }); assert.deepEqual([calls.length, calls[0].how, calls[0].url.slice(-9)], [1, 'PATCH', '/pages/r1']);
+await post({ ...fresh, test: 'Android' }); assert.equal(calls.length, 0); // tapped twice: nothing left to change
+{ const real = Date.now; Date.now = () => real() + 31_000; list = [made]; await post(fresh); assert.ok(calls[0].url.includes('/query')); Date.now = real; } // half a minute later Notion's list is the truth again
+
 // Any address that gets email: college, work, own domain. Not misspelled, made-up or throwaway ones.
 for (const at of ['gmail.com', 'yahoo.co.in', 'hotmail.fr', 'icloud.com', 'privaterelay.appleid.com', 'mail.com', 'ymail.com', 'cloud.com', 'iitb.ac.in', 'vitstudent.ac.in', 'g.harvard.edu', 'ucl.ac.uk', 'tcs.com', 'asharao.dev', 'down.edu']) assert.equal((await post({ ...good, email: 'asharao@' + at }))[0], 200, at);
 for (const at of ['gmial.com', 'g.com', 'gmail.co', 'example.com', 'gamil.com', 'outlook.co', 'hotmai.com', 'mailinator.com', 'yopmail.com']) { [status, body] = await post({ ...good, email: 'asharao@' + at }); assert.equal(status, 400, at); assert.match(body.say, /check the spelling/); assert.equal(calls.length, 0); }

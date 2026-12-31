@@ -78,7 +78,15 @@ async function count() {
 
 // ponytail: reads the list on every sign-up, one request per 100 people. Past a thousand, look for a filter (Notion doesn't document one for emails).
 // Two sign-ups in the same instant could both get through; the number still counts them once.
+// A new row can take a moment to show up in Notion's list, and the page's testing buttons come right after joining. So remember who just joined.
+const just = new Map<string, { row: any; at: number }>();
+function remember(who: string, row: any) {
+  if (just.size > 500) just.clear();
+  if (row.properties) just.set(who, { row, at: Date.now() });
+}
 async function already(who: string) {
+  const seen = just.get(who);
+  if (seen && Date.now() - seen.at < 30_000) return seen.row;
   for await (const row of rows()) if (inbox(row.properties.Email.email) === who) return row;
 }
 
@@ -113,10 +121,10 @@ async function join(raw: string) {
   const row = await already(who).catch(e => { console.error('waitlist: could not look for a repeat:', e.message); }); // a repeat is better than losing someone
   if (row) {
     const empty = Object.entries(properties).filter(([k]) => { const p = row.properties[k], v = p?.[p.type]; return !v || v.length === 0 || (v.name === 'No thanks' && test !== v.name); });
-    if (empty.length) await notion(`pages/${row.id}`, { properties: Object.fromEntries(empty) }, 'PATCH');
+    if (empty.length) remember(who, await notion(`pages/${row.id}`, { properties: Object.fromEntries(empty) }, 'PATCH'));
     return reply(200, { ok: true });
   }
-  await notion('pages', { parent: { type: 'data_source_id', data_source_id: TABLE }, properties });
+  remember(who, await notion('pages', { parent: { type: 'data_source_id', data_source_id: TABLE }, properties }));
   counted.at = 0; // so the person who just joined is in the number they see next
   return reply(200, { ok: true });
 }
