@@ -22,9 +22,14 @@
   <div class="top"><img src="media/icon.png" alt=""><span>Findable</span><a href="#questions">Questions</a></div>
   <div class="hero">
     <div>
-      <h1 id="hook">Which app did you save that reel in?</h1>
-      <p class="lead">Instagram? YouTube? LinkedIn? A few days later, you can’t remember where it is or what it was called.</p>
-      <p class="lead fix">Save them all in one place instead. Type what you remember, like “<span id="like">that quick pasta</span>”, and Findable finds it.</p>
+      <h1 id="hook">Ever saved a reel and never found it again?</h1>
+      <p class="lead">Which app was it in? What was it called? Who made it? Imagine just typing what you remember.</p>
+      <ul class="asks">
+        <li><q>Hey, what’s that Bali reel I saved?</q><span>Found it. Want a day-by-day trip plan? Tap one button, right under the reel.</span></li>
+        <li><q>Hey, what’s that shoulder workout?</q><span>Got it. Build your own plan under the reel: your sets, your reps and a rest timer.</span></li>
+        <li><q>Hey, what’s that quick pasta?</q><span>Here. Tap for the ingredients and steps. No more pausing the video.</span></li>
+      </ul>
+      <p class="lead fix">That’s Findable. Tech, news, beauty, anything you save from Instagram, YouTube, LinkedIn, Threads, TikTok, or Facebook if you still fancy that.</p>
       <button class="see" id="see" aria-haspopup="dialog"><video src="media/ask.mp4" poster="media/ask.jpg" muted loop playsinline aria-hidden="true"></video><span><b>See how it works</b>8 short clips</span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></i></button>
     </div>
     <div>
@@ -102,8 +107,8 @@
 // ?for=cooks&at=insta. Sign-ups per headline are the real vote on who to build for.
 {
   const q = new URLSearchParams(location.search), word = k => /^[a-z]{1,20}$/.test(q.get(k) || '') ? q.get(k) : '';
-  const line = { cooks: ['Which app did you save that recipe in?', 'that quick pasta'], learners: ['Which app did you save that post in?', 'that interview tip'] }[word('for')];
-  if (line) [hook.textContent, like.textContent] = line;
+  const line = { cooks: 'Ever saved a recipe and never found it again?', learners: 'Ever saved a post and never found it again?' }[word('for')];
+  if (line) hook.textContent = line;
   source.value = [line ? word('for') : 'general', word('at')].filter(Boolean).join('-');
 }
 // The country they pick decides the price. Until they pick one, the clock's time zone is a good enough guess.

@@ -7,7 +7,7 @@ body { font: 400 17px/1.55 Inter, system-ui, sans-serif; color: #000; background
 .w { max-width: 1080px; margin: 0 auto; padding: 0 22px }
 section { padding: 64px 0; border-top: 1px solid #e3e3e3 }
 h1, h2, h3 { font-weight: 600; letter-spacing: -.03em; line-height: 1.08; text-wrap: balance }
-h1 { font-size: clamp(38px, 6vw, 64px) }
+h1 { font-size: clamp(38px, 4.6vw, 50px) }
 h2 { font-size: clamp(31px, 4.6vw, 44px) }
 h3 { font-size: 21px; letter-spacing: -.02em; line-height: 1.25 }
 p { color: #555; text-wrap: pretty }
@@ -55,6 +55,11 @@ details p { margin-top: 8px; max-width: 40em }
 [hidden] { display: none !important }
 footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; border-top: 1px solid #e3e3e3; font-size: 15px }
 .lead.fix { color: #000 }
+/* What you ask and what you get, like asking in the app. */
+.asks { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 12px; max-width: 460px }
+.asks li { display: grid; gap: 5px; font-size: 16px; line-height: 1.4 }
+.asks q { quotes: none; justify-self: end; background: #000; color: #fff; padding: 9px 15px; border-radius: 18px 18px 5px 18px }
+.asks span { justify-self: start; background: #f2f2f2; padding: 10px 15px; border-radius: 18px 18px 18px 5px; text-wrap: pretty }
 
 /* Who has joined: saved cards in the app's colours, then an empty spot for whoever is reading. */
 .count { min-height: 80px; margin-bottom: 20px; padding: 13px 15px; display: flex; align-items: center; gap: 14px; border-radius: 20px }
@@ -128,7 +133,7 @@ dialog .b { width: 100%; margin-top: 16px; position: sticky; bottom: 0; box-shad
 #next { right: -12px }
 html:has(dialog[open]) { overflow: hidden }
 
-@media (min-width: 861px) { .hero > :first-child { position: sticky; top: 36px } }
+@media (min-width: 861px) and (min-height: 850px) { .hero > :first-child { position: sticky; top: 36px } } /* only when all of it fits */
 @media (max-height: 740px) { .view { --tall: 31dvh } .steps p { font-size: 16px } }
 @media (max-height: 600px) { #deal form { padding: 16px 20px; gap: 8px } #deal .price b { font-size: 34px } #deal p { font-size: 15px; line-height: 1.4 } #deal .b { padding-block: 13px } }
 @media (max-height: 400px) { #deal form { grid-template-columns: 1fr 1fr } #deal form > :not(.b) { grid-column: 1 / -1 } #deal .b { padding-inline: 8px } } /* a phone held sideways */
