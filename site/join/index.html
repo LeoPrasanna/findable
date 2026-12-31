@@ -167,7 +167,7 @@ const joined = cache => fetch(relay, { cache }).then(r => r.json()).then(({ n })
   const some = n.toLocaleString('en'), line = `<b>${some}</b> ${n === 1 ? 'person has' : 'people have'} joined`;
   if (join.hidden) { count.hidden = !n; count.innerHTML = `<span>${line}</span>`; return count.classList.add('in'); } // Notion can be a moment behind: hide a 0
   count.innerHTML = `<span class="cards" aria-hidden="true">${'<i></i>'.repeat(Math.min(n, 3))}<i class="you"></i></span>` + (n
-    ? `<span>${line}<small>That pasta reel won’t find itself.</small></span>`
+    ? `<span>${line}<small>Your Bali trip is 200 reels deep. Use Findable to find that reel.</small></span>`
     : '<span><strong>Be the first to join</strong><small>Spot number 1 is open</small></span>');
   count.querySelectorAll('i').forEach((card, k) => card.style.setProperty('--k', k));
   const number = count.querySelector('b'); count.classList.remove('in');

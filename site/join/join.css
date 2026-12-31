@@ -58,11 +58,12 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 34px 0 60px; bo
 
 /* Who has joined: saved cards in the app's colours, then an empty spot for whoever is reading. */
 .count { min-height: 80px; margin-bottom: 20px; padding: 13px 15px; display: flex; align-items: center; gap: 14px; border-radius: 20px }
+.count:empty { min-height: 102px } /* its height once the number arrives, so the form doesn't jump */
 .count:not(:empty) { background: #FFF1EA }
 .count:has(.you) { cursor: pointer }
 .count b { font-size: 32px; letter-spacing: -.04em; line-height: 1; display: inline-block; transform-origin: 50% 80%; font-variant-numeric: tabular-nums }
 .count strong { font-size: 20px; font-weight: 600; letter-spacing: -.02em }
-.count small { display: block; font-weight: 600; color: #8a3510 }
+.count small { display: block; font-weight: 600; color: #8a3510; text-wrap: balance }
 .cards { display: flex; flex: none; padding-left: 11px }
 .cards i { position: relative; width: 28px; height: 40px; margin-left: -11px; border-radius: 8px; border: 2px solid #FFF1EA; background: var(--c); display: grid; place-items: center; transform: rotate(calc((var(--k) - 1) * 5deg)) }
 .cards i::before { content: ''; border: solid #0000; border-width: 5px 0 5px 8px; border-left-color: #fff }
