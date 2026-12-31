@@ -94,8 +94,10 @@ dialog::backdrop { background: rgb(0 0 0 / .65) }
 dialog .b { width: 100%; margin-top: 16px; position: sticky; bottom: 0; box-shadow: 0 0 0 14px #fff }
 .today { justify-self: start; padding: 5px 13px; border-radius: 99px; background: #E96B34; color: #000; font-size: 15px; font-weight: 600 }
 .free { color: #000; font-size: 15px }
-#deal { padding: 26px 24px; background: #101012; color: #F7F4EF }
-#deal h2 { font-size: 22px }
+#deal { padding: 0; background: #101012; color: #F7F4EF }
+#deal form { padding: 26px 24px }
+#deal h2 { font-size: 22px; padding-right: 40px }
+#deal .x { position: sticky; top: 8px; z-index: 1; justify-self: end; width: 44px; height: 44px; margin: -14px -12px -50px; border: 0; border-radius: 50%; background: #101012; color: #F7F4EF; cursor: pointer; display: grid; place-items: center; animation: wait .4s }
 #deal h2:focus { outline: 0 }
 #deal p, #deal small { font-size: 16px; color: #b5b5b5 }
 #deal small { font-size: 14px }
@@ -117,6 +119,8 @@ html:has(dialog[open]) { overflow: hidden }
 
 @media (min-width: 861px) { .hero > :first-child { position: sticky; top: 36px } }
 @media (max-height: 740px) { .steps .pic { max-width: calc(31dvh * 860 / 936) } .steps p { font-size: 16px } }
+@media (max-height: 600px) { #deal form { padding: 16px 20px; gap: 8px } #deal .price b { font-size: 34px } #deal p { font-size: 15px; line-height: 1.4 } #deal .b { padding-block: 13px } }
+@media (max-height: 400px) { #deal form { grid-template-columns: 1fr 1fr } #deal form > :not(.b) { grid-column: 1 / -1 } #deal .b { padding-inline: 8px } } /* a phone held sideways */
 @media (max-width: 350px) { .cards i:nth-child(n+2):not(:last-child) { display: none } }
 @media (max-width: 860px) {
   section { padding: 48px 0 }
