@@ -67,6 +67,7 @@
 </main>
 <dialog id="tour" aria-label="How the app works">
   <div class="bar"><span id="step">1 of 8</span><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="view">
   <div class="steps" id="steps">
     <div><div class="pic"><video src="media/share.mp4" poster="media/share.jpg" muted loop playsinline preload="none" aria-label="A reel being shared to Findable"></video></div><h3>Share it</h3><p class="plan">Free</p><p>See something you like? Tap share and pick Findable. It saves in the background, so your reel keeps playing.</p><ul><li>Works from Instagram, YouTube, TikTok, LinkedIn, Facebook and Threads</li><li>We never ask for your password to any of them</li></ul></div>
     <div><div class="pic"><video src="media/sort.mp4" poster="media/sort.jpg" muted loop playsinline preload="none" aria-label="Saved posts sorted into recipes, workouts and travel"></video></div><h3>It sorts itself</h3><p class="plan">Free</p><p>Findable reads the post, writes a short summary and puts it with others like it. You don’t have to make folders.</p><ul><li>Every save gets a title and tags, so you can search for it later</li><li>If it can’t read a post, it tells you instead of guessing</li></ul></div>
@@ -77,11 +78,14 @@
     <div><div class="pic"><video src="media/study.mp4" poster="media/study.jpg" muted loop playsinline preload="none" aria-label="A lesson turned into three steps that get ticked off"></video></div><h3>Study it</h3><p class="plan">Free for 10 days, then Pro</p><p>A saved lesson doesn’t teach you much until you try it. Tap Get Action Steps and it becomes a study checklist.</p><ul><li>Short steps you can do one at a time</li><li>Tick them off and see how far you’ve got</li></ul></div>
     <div><div class="pic"><video src="media/slate.mp4" poster="media/slate.jpg" muted loop playsinline preload="none" aria-label="A save added to today’s list and ticked off"></video></div><h3>Get it done</h3><p class="plan">Free</p><p>Your slate is one list of what you mean to do. Tap Add to your slate and pick a day.</p><ul><li>Add your own tasks too, not just saves</li><li>Set a daily goal and get a reminder when something is due</li></ul></div>
   </div>
-  <button class="b" id="next" autofocus>Next</button>
+  <button class="turn" id="prev" aria-label="Previous clip" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="turn" id="next" aria-label="Next clip" autofocus><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <button class="b" id="want">Join the waitlist</button>
 </dialog>
 <dialog id="deal" aria-labelledby="dealname">
   <form method="dialog">
-    <button class="x" value="no" aria-label="Close and join without Pro"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="x" type="button" id="cross" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="dealname" tabindex="-1" autofocus>Want to add Pro first?</h2>
     <p class="price"><b class="now">US$5</b> for 3 months</p>
     <span class="today">✓ Nothing to pay today</span>
@@ -117,21 +121,32 @@ const label = () => go.innerHTML = `<span>${early.checked ? `Join with Pro for $
 early.onchange = label; country.onchange = onpageshow = price; price(); // pageshow: a browser can bring back their answers on its own
 // The app clips, one at a time.
 {
-  const wide = () => steps.clientWidth + 20, at = () => Math.round(steps.scrollLeft / wide()), /* 20: the gap between clips in join.css */ last = () => at() === steps.children.length - 1;
-  see.onclick = () => { tour.showModal(); steps.scrollTo({ left: 0, behavior: 'instant' }); };
-  steps.onscroll = () => { tour.scrollTop = 0; step.textContent = `${at() + 1} of ${steps.children.length}`; next.textContent = !last() ? 'Next' : join.hidden ? 'Done' : 'Join the waitlist'; };
-  next.onclick = () => { if (!last()) return steps.scrollTo({ left: (at() + 1) * wide() }); tour.close(); if (!join.hidden) join.elements.name.focus(); };
+  const wide = () => steps.clientWidth + 20, at = () => Math.round(steps.scrollLeft / wide()), end = steps.children.length - 1; // 20: the gap between clips in join.css
+  let aim = 0, still; // the clip we are heading for, so quick taps all count while it is still sliding
+  const turn = by => { aim = Math.min(end, Math.max(0, aim + by)); steps.scrollTo({ left: aim * wide() }); };
+  see.onclick = () => { want.hidden = join.hidden; aim = 0; tour.showModal(); steps.scrollTo({ left: 0, behavior: 'instant' }); };
+  steps.onscroll = () => {
+    tour.scrollTop = 0; step.textContent = `${at() + 1} of ${end + 1}`; clearTimeout(still); still = setTimeout(() => aim = at(), 150);
+    const lost = document.activeElement; prev.disabled = at() === 0; next.disabled = at() === end;
+    if (lost.disabled) (lost === next ? prev : next).focus({ preventScroll: true });
+  };
+  prev.onclick = () => turn(-1); next.onclick = () => turn(1);
+  tour.onkeydown = e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); turn(by); } };
+  want.onclick = () => { tour.close(); join.elements.name.focus(); };
   shut.onclick = () => tour.close();
   tour.onclick = e => { if (e.target === tour) tour.close(); };
 }
 // The relay that saves to Notion: relay/waitlist. The page never sees Notion's key.
 const relay = 'https://ymclmbmmwtczspnmccsy.supabase.co/functions/v1/waitlist';
-// Joining without Pro brings up its price, once. Every answer joins them, and so does closing it.
+// Joining without Pro brings up its price, once. Only an answer joins them: closing it, reloading or leaving does not.
 let asked;
 join.onsubmit = e => { e.preventDefault(); if (early.checked || asked) save(); else { asked = Date.now(); deal.showModal(); } };
 deal.onclick = e => { if (e.target === deal && Date.now() - asked > 400) deal.close(); }; // 400: a second tap on Join must not answer for them
-deal.onclose = () => { if (deal.returnValue === 'yes') early.checked = true; save(); };
-onpagehide = () => { if (deal.open) navigator.sendBeacon(relay, new URLSearchParams(new FormData(join))); }; // left without answering: they had already pressed join
+cross.onclick = () => deal.close();
+deal.onclose = () => {
+  if (deal.returnValue) { if (deal.returnValue === 'yes') early.checked = true; return save(); }
+  oops.textContent = 'You haven’t joined yet. Press the button when you’re ready.'; oops.hidden = false;
+};
 async function save() {
   const body = new URLSearchParams(new FormData(join)), fail = text => { oops.textContent = text; oops.hidden = false; oops.scrollIntoView({ block: 'center' }); };
   go.disabled = true; go.innerHTML = '<span>Saving…</span>'; oops.hidden = true;
