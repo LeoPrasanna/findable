@@ -1,7 +1,7 @@
 // Saves one waitlist sign-up as a row in Notion, and says how many people are waiting.
 // It exists because site/join is a public page and cannot hold the Notion key.
 // Deployed to Supabase, not with the site. Setup: docs/WAITLIST_SETUP.md
-const SITE = 'https://leoprasanna.github.io';
+const SITES = ['https://findablesaves.com', 'https://leoprasanna.github.io']; // the old one sends people on to the new one
 const TABLE = '44327e47-76e1-8119-9663-000b6d332109'; // useless without the key
 const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else']; // the last one left the page for a box to type in; a page opened before that can still send it
 const TEST = ['iPhone', 'Android', 'No thanks'];
@@ -11,8 +11,9 @@ const MISSPELLED = 'bmail fmail gail gamil ggmail gmaail gmai gmaiil gmaol gmil 
 // ponytail: only the best-known throwaway inboxes. New ones appear every week; the confirmation email is what catches those.
 const NOT_THEIRS = new Set([...MISSPELLED, ...'gmail.net outlook.co outlook.cm outlook.net icloud.co icloud.cm mailinator.com yopmail.com guerrillamail.com sharklasers.com grr.la maildrop.cc getnada.com dispostable.com mail.tm temp-mail.org tempmail.com trashmail.com 10minutemail.com'.split(' ')]);
 
+// Any page may read an answer: the most it says is how many have joined. Only our own pages may send a sign-up, checked at the bottom.
 const reply = (status: number, body: unknown, more = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': SITE, vary: 'origin', ...more } });
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', ...more } });
 
 async function notion(path: string, body: unknown, method = 'POST'): Promise<any> {
   for (let again = true; ; again = false) {
@@ -134,7 +135,7 @@ Deno.serve(async req => {
     if (!Deno.env.get('NOTION_TOKEN')) throw new Error('NOTION_TOKEN is not set');
     if (req.method === 'GET') return reply(200, { n: await count() }, { 'cache-control': 'public, max-age=60' });
     if (req.method !== 'POST') return reply(405, { say: 'Not allowed.' }, { allow: 'GET, POST' });
-    if (req.headers.get('origin') !== SITE) return reply(403, { say: 'Please join from our website.' });
+    if (!SITES.includes(req.headers.get('origin') ?? '')) return reply(403, { say: 'Please join from our website.' });
     if (tooMany((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim())) return reply(429, { say: 'Too many tries from your network. Please wait ten minutes.' });
     const raw = await req.text();
     return raw.length > 12_000 ? reply(413, { say: 'One of your answers is too long.' }) : await join(raw);
