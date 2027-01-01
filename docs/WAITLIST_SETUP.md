@@ -24,7 +24,7 @@ Pro price someone said yes to (₹100, €5 or $5). "Status" is ours to change.
 
 ## 2. The relay
 
-Deploy `relay/waitlist/index.ts` as `waitlist` with JWT checking **off** (visitors have no
+Deploy `relay/waitlist/index.ts` and `mail.ts` together as `waitlist` with JWT checking **off** (visitors have no
 account). Its check: `node --experimental-strip-types relay/waitlist/index.test.mjs`.
 
 ⚠️ Keep it out of a folder called `supabase/`. The Supabase GitHub integration watches that folder and is
@@ -56,11 +56,22 @@ The short page has no place for it yet. When you want it, send a name, a square 
 `findablesaves.com/?for=cooks&at=insta`. `for` picks the headline and the example that plays first (`cooks`, `gym`, `trips`, `learners`, or leave it out) and `at`
 says where it was posted. Both arrive in Notion as "Came from", for example `cooks-insta`.
 
-## 5. Emails (needed by 17 January 2027)
+## 5. Emails
 
-Notion can't send them. Make a Brevo account, add a domain (Brevo swaps gmail.com senders for its own
-address), and import the table from Notion. The page promises an unsubscribe link in every email: Brevo adds it.
-Nobody has proved they own the address they typed, so the first email must ask them to confirm.
+**The welcome email** goes out from findable.support.app@gmail.com the moment someone new joins (`relay/waitlist/mail.ts`).
+Joining twice sends one email. It needs an app password, which needs 2-Step Verification on that Gmail account:
+make one at myaccount.google.com/apppasswords and save it in Supabase (`savehere-dev`) → Edge Functions → Secrets as
+**`GMAIL_APP_PASSWORD`**. Nowhere else: it opens the whole mailbox. Without it people still join, and no email goes.
+Changing that account's Google password removes it, so make a new one then.
+
+- "Welcome email sent" in Notion is ticked only when Gmail accepted it. Empty means it didn't go: the reason is in the
+  function's log, and you can write to that person yourself.
+- At most 400 a day (`A_DAY`): Gmail stops a personal account at about 500.
+- The link at the bottom opens `join/bye.html`. Its button, and Gmail's own Unsubscribe button, set Status to "Stopped".
+  **Never email anyone whose Status is "Stopped".** Joining again sets it back to "New".
+
+**The reminders (first one 17 January 2027)** aren't built. Gmail can carry them while the list is under about 400
+people. Past that, use Brevo with findablesaves.com, and name it in `site/privacy.html` again.
 
 The page only says "March or April 2027" (twice in `site/join/index.html`). The reminders need one day to count
 back from: until it is chosen, plan for 23 March, which means 17 January (65 days), 6 February (45) and

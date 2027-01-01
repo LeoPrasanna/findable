@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Findable: stop the emails</title>
+<link rel="icon" href="media/icon.png">
+<link rel="stylesheet" href="join.css">
+<style>.leave { max-width: 440px; padding: 40px 0 72px } .leave > * + * { margin-top: 16px } .leave h1:focus { outline: 0 } .leave .b { margin-top: 28px; min-width: 220px }</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><img src="media/icon.png" alt=""><span>Findable</span></div>
+  <div class="leave">
+    <h1 id="head" tabindex="-1">Stop the emails?</h1>
+    <p id="text">You’ll come off the waitlist and won’t get any more emails from us. You can join again whenever you like.</p>
+    <button class="b" id="yes">Stop the emails</button>
+    <p><small>Want your details deleted too? Write to <a href="mailto:findable.support.app@gmail.com?subject=Delete%20my%20waitlist%20details">findable.support.app@gmail.com</a>.</small></p>
+  </div>
+</div>
+<script>
+// Opening the link changes nothing, because mail apps open links to check them. Only the button does.
+const id = new URLSearchParams(location.search).get('id') ?? '';
+yes.onclick = async () => {
+  yes.disabled = true; yes.textContent = 'One moment…';
+  let ok = false;
+  try { ok = (await fetch('https://ymclmbmmwtczspnmccsy.supabase.co/functions/v1/waitlist?leave=' + encodeURIComponent(id), { method: 'POST', signal: AbortSignal.timeout(20000) })).ok; } catch {}
+  yes.disabled = false; yes.textContent = 'Try again'; yes.hidden = ok;
+  head.textContent = ok ? 'Done. No more emails.' : 'That didn’t work.';
+  text.textContent = ok ? 'You’re off the waitlist. If you ever want to come back, join again at findablesaves.com.' : 'Please try again, or write to us below and we’ll take you off ourselves.';
+  head.focus();
+};
+</script>
+</body>
+</html>
