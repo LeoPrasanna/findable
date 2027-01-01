@@ -92,4 +92,9 @@ assert.equal(await leave(ID), 200); assert.deepEqual([calls.length, calls[0].how
 for (const id of ['', 'r1', '../users', ID + '/x']) { assert.equal(await leave(id), 400, id); assert.equal(calls.length, 0); }
 await leave(ID, 'GET'); assert.ok(!calls.some(c => c.how === 'PATCH'));
 list = [{ ...row('left@outlook.com', { Status: { type: 'status', status: { name: 'Stopped' } } }), id: ID }]; sent = []; await post({ ...good, email: 'left@outlook.com' }); assert.equal(calls[1].body.properties.Status.status.name, 'New'); assert.equal(sent.length, 7);
+
+// The email failed the first time: joining again sends it, once, to the address on the list. Not while the first is still on its way, and not if it went.
+const missed = (went, minutes) => ({ ...row('asha.rk@gmail.com', { 'Welcome email sent': { type: 'checkbox', checkbox: went } }), id: ID, created_time: new Date(Date.now() - minutes * 60_000).toISOString() });
+for (const [went, minutes, lines] of [[false, 10, 7], [true, 10, 0], [false, 1, 0]]) { list = [missed(went, minutes)]; sent = []; await post({ name: 'Asha', email: 'ashark@gmail.com' }); assert.equal(sent.length, lines, `${went} ${minutes}`); if (lines) assert.equal(sent[3], 'RCPT TO:<asha.rk@gmail.com>\r\n'); }
+list = [missed(false, 10)]; sent = []; await Promise.all([post({ name: 'Asha', email: 'ashark@gmail.com' }), post({ name: 'Asha', email: 'ashark@gmail.com', test: 'iPhone' })]); assert.equal(sent.length, 7); // tapped twice: one email
 console.log('waitlist: all passed');

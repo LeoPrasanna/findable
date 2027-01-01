@@ -51,14 +51,15 @@ because a pause is reversible. A deletion would not have been.
 ## ▶ WAITLIST (2026-12-27): short page public
 
 `site/join/`, set up from `docs/WAITLIST_SETUP.md`. Planned launch: March or April 2027; the page
-names no day. Reminders are planned for 23 March until a day is chosen, so the first is due 17 January.
+names no day. Plan for 23 March until a day is chosen.
 
 - [ ] 👤 **Settle the app's name** before the page is shared widely. The page and its first clip both show it.
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [x] 👤 **Delete the six test rows** from the Notion table: done 31 December.
-- [ ] 🔴 **Reminder emails by 17 January.** The welcome email goes from our Gmail (docs/WAITLIST_SETUP.md, section 5).
-  Gmail can carry the reminders up to about 400 people; past that, Brevo. The domain is bought: findablesaves.com,
+- [ ] 🔴 **Three more emails:** one to the test group when the app is ready to try (needs the test links), a countdown to
+  everyone 7 days before launch, 16 March if launch is 23 March (needs the day), and "it's out" on launch day. Details: docs/WAITLIST_SETUP.md, section 5.
+  Gmail can carry them up to about 400 people; past that, Brevo. The domain is bought: findablesaves.com,
   1 January 2027, renews every January at Cloudflare.
 - [ ] **Put the new support address in App Store Connect and Play**: `https://findablesaves.com/support.html`. The bare
   address opens the waitlist now.

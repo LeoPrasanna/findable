@@ -100,12 +100,16 @@ async function already(who: string) {
 }
 
 // After they have their answer: a slow or refused email never holds up or loses a sign-up. "Welcome email sent" stays empty in Notion if it didn't go.
+if (!Deno.env.get('GMAIL_APP_PASSWORD')) console.error('waitlist: GMAIL_APP_PASSWORD is not set, so no welcome emails go out');
+const busy = new Set<string>(); // the page's testing buttons send the form again while the email is still on its way
 async function welcome(id: string, name: string, email: string) {
   const pass = Deno.env.get('GMAIL_APP_PASSWORD');
-  if (!pass || !id) return;
+  if (!pass || !id || busy.has(id)) return;
+  busy.add(id);
   const sending = send(email, letter(name, id), `${Deno.env.get('SUPABASE_URL')}/functions/v1/waitlist?leave=${id}`, pass)
     .then(() => notion(`pages/${id}`, { properties: { 'Welcome email sent': { checkbox: true } } }, 'PATCH'))
-    .catch(e => { console.error('waitlist: welcome email:', e.message); });
+    .catch(e => { console.error('waitlist: welcome email:', e.message); })
+    .finally(() => busy.delete(id));
   const later = (globalThis as any).EdgeRuntime;
   later ? later.waitUntil(sending) : await sending;
 }
@@ -151,7 +155,8 @@ async function join(raw: string) {
     const back = row.properties.Status?.status?.name === 'Stopped'; // they left, and joined again
     if (back) empty.push(['Status', { status: { name: 'New' } } as any]);
     if (empty.length) remember(who, await notion(`pages/${row.id}`, { properties: Object.fromEntries(empty) }, 'PATCH'));
-    if (back) await welcome(row.id, name, email);
+    const missed = row.properties['Welcome email sent']?.checkbox === false && Date.now() - Date.parse(row.created_time) > 120_000; // it failed the first time. Two minutes: not one that is still on its way
+    if (back || missed) await welcome(row.id, name, row.properties.Email.email);
     return reply(200, { ok: true });
   }
   const made = await notion('pages', { parent: { type: 'data_source_id', data_source_id: TABLE }, properties });

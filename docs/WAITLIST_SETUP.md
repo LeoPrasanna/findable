@@ -65,17 +65,22 @@ make one at myaccount.google.com/apppasswords and save it in Supabase (`savehere
 Changing that account's Google password removes it, so make a new one then.
 
 - "Welcome email sent" in Notion is ticked only when Gmail accepted it. Empty means it didn't go: the reason is in the
-  function's log, and you can write to that person yourself.
+  function's log. Once it's fixed, joining again with the same address sends it.
 - At most 400 a day (`A_DAY`): Gmail stops a personal account at about 500.
 - The link at the bottom opens `join/bye.html`. Its button, and Gmail's own Unsubscribe button, set Status to "Stopped".
   **Never email anyone whose Status is "Stopped".** Joining again sets it back to "New".
 
-**The reminders (first one 17 January 2027)** aren't built. Gmail can carry them while the list is under about 400
-people. Past that, use Brevo with findablesaves.com, and name it in `site/privacy.html` again.
+**Three more emails, not built yet** (owner's choice, 1 January 2027, in place of reminders 65, 45 and 30 days before):
 
-The page only says "March or April 2027" (twice in `site/join/index.html`). The reminders need one day to count
-back from: until it is chosen, plan for 23 March, which means 17 January (65 days), 6 February (45) and
-21 February (30).
+1. **To the test group**, when the app is ready to try: "Wants to test" is iPhone or Android. It needs the test links.
+2. **To everyone, 7 days before launch**, with a countdown. It needs the launch day. Email can't run a live clock, so
+   it says "7 days to go" and links to one on the website.
+3. **To everyone, on launch day:** it's out, with the App Store and Play links. Send it only once both links open.
+
+Gmail can carry them while the list is under about 400 people. Past that, use Brevo with findablesaves.com, and name it in `site/privacy.html` again.
+
+The page only says "March or April 2027" (twice in `site/join/index.html`; the welcome email says it too). Until a day
+is chosen, plan for 23 March, which puts the 7-day email on 16 March.
 
 ## Before money is taken
 

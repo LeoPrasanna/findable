@@ -14,7 +14,7 @@ export function letter(name: string, id: string) {
     'Thanks for joining the Findable waitlist.',
     'You know the reel. You saved it, and now you can’t find it. I’m building Findable to fix that: type what you remember, and it brings up the one you saved. Then one button turns it into something you can use.',
   ], next = [
-    'We plan to launch in March or April 2027. You’ll get a few reminders before then, and an email on the day.',
+    'We plan to launch in March or April 2027. We’ll email you 7 days before, and again on the day.',
     'Want to try the app before launch? Reply with “iPhone” or “Android”. If you already told us on the website, there’s nothing to do.',
     'I’ve been a developer for 10 years, and I read every reply. Tell me about the one reel you never found again.',
   ], why = 'You got this because this address was typed in at findablesaves.com.', out = 'Not you, or changed your mind?';
@@ -35,8 +35,9 @@ const bytes = (s: string) => new TextEncoder().encode(s), b64 = (s: string) => b
 
 // `stop`: where Gmail's and Yahoo's own Unsubscribe button posts to.
 export async function send(to: string, { subject, text, html }: ReturnType<typeof letter>, stop: string, pass: string) {
-  const conn = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
-  const late = setTimeout(() => conn.close(), 20_000);
+  let late: any;
+  const conn = await Promise.race([Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 }), new Promise<never>((_, no) => { late = setTimeout(() => no(new Error('could not reach Gmail')), 10_000); })]).finally(() => clearTimeout(late));
+  late = setTimeout(() => conn.close(), 20_000);
   try {
     const out = conn.writable.getWriter(), heard = conn.readable.getReader();
     let got = '';
