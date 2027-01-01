@@ -121,6 +121,9 @@ async function stop(id: string) {
   return reply(200, { ok: true });
 }
 
+// `mail` tells the page whether to say "check your inbox". It says nothing about the person, so it gives away nobody.
+const youreIn = () => reply(200, { ok: true, mail: !!Deno.env.get('GMAIL_APP_PASSWORD') || undefined });
+
 async function join(raw: string) {
   // The page doesn't ask for a phone or a wish now; they still work if it does again.
   const form = new URLSearchParams(raw), get = (k: string) => (form.get(k) ?? '').trim();
@@ -157,13 +160,13 @@ async function join(raw: string) {
     if (empty.length) remember(who, await notion(`pages/${row.id}`, { properties: Object.fromEntries(empty) }, 'PATCH'));
     const missed = row.properties['Welcome email sent']?.checkbox === false && Date.now() - Date.parse(row.created_time) > 120_000; // it failed the first time. Two minutes: not one that is still on its way
     if (back || missed) await welcome(row.id, name, row.properties.Email.email);
-    return reply(200, { ok: true });
+    return youreIn();
   }
   const made = await notion('pages', { parent: { type: 'data_source_id', data_source_id: TABLE }, properties });
   remember(who, made);
   counted.at = 0; // so the person who just joined is in the number they see next
   if (today < A_DAY) await welcome(made.id, name, email); else console.error('waitlist: no welcome email, too many today or the list was unreadable');
-  return reply(200, { ok: true });
+  return youreIn();
 }
 
 Deno.serve(async req => {
