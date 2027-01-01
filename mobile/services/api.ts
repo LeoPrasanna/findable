@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { getAccessToken } from './supabase';
 import { dropThumb } from './thumbStore';
 import { writeGuard } from './todoMerge';
+import { serverId } from './todoDrafts';
 import type { ClientMetadata } from './clientExtract';
 import type { ImportItem } from './importParse';
 import { OFFLINE, waker } from './wake';
@@ -612,11 +613,12 @@ export const api = {
   createTodoFromReel: (reelId: string, body: TodoInput = {}) =>
     request<Todo>(`/api/reels/${reelId}/todo`, { method: 'POST', body: JSON.stringify(body) }),
 
-  updateTodo: (id: string, body: TodoInput) =>
-    request<Todo>(`/api/todos/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  // Both wait for a task that is still being created: see todoDrafts.ts.
+  updateTodo: async (id: string, body: TodoInput) =>
+    request<Todo>(`/api/todos/${await serverId(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
 
-  deleteTodo: (id: string) =>
-    request<{ message: string }>(`/api/todos/${id}`, { method: 'DELETE' }),
+  deleteTodo: async (id: string) =>
+    request<{ message: string }>(`/api/todos/${await serverId(id)}`, { method: 'DELETE' }),
 
   // ── Billing ───────────────────────────────────────────────
   /**

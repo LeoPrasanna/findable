@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, memo } from 'react';
-import { View, Text, StyleSheet, Modal, TextInput, ScrollView, ActivityIndicator, Keyboard, KeyboardAvoidingView } from 'react-native';
+import { View, Text, StyleSheet, Modal, TextInput, ScrollView, ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
 import { api, Todo, TodoPriority } from '../services/api';
 import { Pressable } from './Pressable';
 import { Icon } from './Icon';
 import { Choices } from './Choices';
 import { DatePicker } from './DatePicker';
 import { daysFromToday, nextWeekend, formatDue } from '../services/todoDates';
+import { landsAs } from '../services/todoDrafts';
 import * as haptics from '../services/haptics';
 import { colors, spacing, font, radius, shadow, typeface, themed } from '../constants/theme';
 
@@ -73,11 +74,11 @@ interface Props {
 
 function TodoEditorImpl({
   visible, onClose, onSaved, onOptimistic, onFailed, onError, onDelete, reelId, defaultTitle, defaultDescription, editing,
-  defaultPriority = 'medium',
+  defaultPriority = 'low',
 }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState<TodoPriority>('medium');
+  const [priority, setPriority] = useState<TodoPriority>(defaultPriority);
   const [due, setDue] = useState<string | null>(null);
   /** Which control's choices are showing. None to begin with: the sheet opens calm. */
   const [panel, setPanel] = useState<'due' | 'priority' | null>(null);
@@ -118,10 +119,25 @@ function TodoEditorImpl({
     setTitle(editing?.title ?? defaultTitle ?? '');
     setDescription(editing?.description ?? defaultDescription ?? '');
     setPriority(editing?.priority ?? defaultPriority);
-    setDue(editing?.due_date ?? null);
+    setDue(editing ? editing.due_date : daysFromToday(0));
     setPanel(null);
     setError(null);
   }, [visible, editing, defaultTitle, defaultDescription, defaultPriority]);
+
+  /**
+   * The keyboard is up as soon as a new task opens (owner, 2027-01-01).
+   * ⚠️ NOT `autoFocus`. Android ignores the keyboard request while the sheet's own window is
+   * still opening, and React Native then counts the field as focused and never asks again.
+   * So it is asked once the sheet is showing, and again if the phone was too slow for that.
+   */
+  const titleBox = useRef<TextInput>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const openKeyboard = () => {
+    if (editing) return;
+    const ask = () => { if (!Keyboard.isVisible()) { titleBox.current?.blur(); titleBox.current?.focus(); } };
+    timers.current = Platform.OS === 'android' ? [setTimeout(ask, 80), setTimeout(ask, 700)] : [setTimeout(ask, 0)];
+  };
+  useEffect(() => () => timers.current.forEach(clearTimeout), [visible]);
 
   const dismiss = () => {
     if (Date.now() - openedAt.current < 350) return;
@@ -167,10 +183,11 @@ function TodoEditorImpl({
       onOptimistic(draft);
       onClose();
       try {
-        const saved = reelId
-          ? await api.createTodoFromReel(reelId, body)
-          : await api.createTodo({ ...body, title: body.title });
-        onSaved(saved, draft.id);
+        const created = reelId
+          ? api.createTodoFromReel(reelId, body)
+          : api.createTodo({ ...body, title: body.title });
+        landsAs(draft.id, created);
+        onSaved(await created, draft.id);
       } catch (e: any) {
         haptics.error();
         onFailed?.(draft.id, e?.message || 'Could not save that. Try again.');
@@ -225,7 +242,7 @@ function TodoEditorImpl({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={openKeyboard} statusBarTranslucent>
       {/* ⚠️ THE MODAL NEEDS ITS OWN KeyboardAvoidingView. A Modal is a separate
           Android window, so it is never resized by the IME even where the main
           window would be — and this sheet centres itself, autofocuses the title
@@ -240,6 +257,7 @@ function TodoEditorImpl({
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.headRow}>
               <TextInput
+                ref={titleBox}
                 style={styles.title}
                 value={title}
                 onChangeText={setTitle}
@@ -248,7 +266,6 @@ function TodoEditorImpl({
                 accessibilityLabel="Task"
                 maxLength={200}
                 multiline   // a save's title is long, and one line cut it off
-                autoFocus={!editing}
                 /* ⚠️ Enter must NOT save. It used to, so the reflex Enter after a title
                    closed the sheet before a date or priority could be chosen. It only
                    puts the keyboard away. Saving is the button, and only the button. */

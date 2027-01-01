@@ -41,7 +41,7 @@ export interface TodoSettings {
 export const DEFAULT_SETTINGS: TodoSettings = {
   dailyGoal: 5,
   showOnHome: true,
-  defaultPriority: 'medium',
+  defaultPriority: 'low',   // and due today, see TodoEditor (owner, 2027-01-01)
   askDeleteSaveOnDone: true,
   showCompleted: false,
   somedayFirst: false,
@@ -55,7 +55,10 @@ export const REMINDER_TIMES = ['07:00', '08:00', '09:00', '12:00', '18:00', '20:
 
 export const GOAL_OPTIONS = [0, 3, 5, 8, 10] as const;
 
-const KEY = '@savehere:todo:settings:v1';
+const KEY = '@savehere:todo:settings:v2';
+/** Changing any setting used to store all of them, so "medium" in here is the old starting
+ *  point and not a choice. Everything else in it still counts. */
+const OLD_KEY = '@savehere:todo:settings:v1';
 
 function coerce(raw: unknown): TodoSettings {
   const v = (raw ?? {}) as Partial<TodoSettings>;
@@ -95,7 +98,9 @@ function coerce(raw: unknown): TodoSettings {
 export async function loadTodoSettings(): Promise<TodoSettings> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    return coerce(raw ? JSON.parse(raw) : null);
+    if (raw) return coerce(JSON.parse(raw));
+    const old = JSON.parse((await AsyncStorage.getItem(OLD_KEY)) ?? '{}');
+    return coerce(old?.defaultPriority === 'medium' ? { ...old, defaultPriority: undefined } : old);
   } catch {
     return DEFAULT_SETTINGS;
   }
