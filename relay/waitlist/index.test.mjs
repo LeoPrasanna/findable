@@ -8,11 +8,11 @@ globalThis.fetch = async (url, o) => { calls.push({ url, how: o.method, auth: o.
 const errors = []; console.error = (...a) => errors.push(a.join(' '));
 await import('./index.ts');
 let ip = 0;
-const post = async (fields, { origin = 'https://leoprasanna.github.io', from = `10.0.0.${++ip}` } = {}) => { calls = []; const r = await serve(new Request('http://x', { method: 'POST', body: new URLSearchParams(fields), headers: { ...(origin && { origin }), 'x-forwarded-for': from } })); return [r.status, await r.json(), r]; };
+const post = async (fields, { origin = 'https://findablesaves.com', from = `10.0.0.${++ip}` } = {}) => { calls = []; const r = await serve(new Request('http://x', { method: 'POST', body: new URLSearchParams(fields), headers: { ...(origin && { origin }), 'x-forwarded-for': from } })); return [r.status, await r.json(), r]; };
 const good = { name: 'Asha', email: 'asharao@gmail.com' }, added = () => calls.find(c => c.url.endsWith('/v1/pages'))?.body.properties;
 
 let [status, body, r] = await post({ ...good, saves: 'Recipes', other: ' Car repairs, jokes ', want: 'Find “that” pasta, quickly', place: 'Pune, India', test: 'Android', pro: '₹100', phone: '+91 98765 43210', from: 'cooks-insta' });
-assert.deepEqual([status, body], [200, { ok: true }]); assert.equal(r.headers.get('access-control-allow-origin'), 'https://leoprasanna.github.io');
+assert.deepEqual([status, body], [200, { ok: true }]); assert.equal(r.headers.get('access-control-allow-origin'), '*');
 const p = added();
 assert.equal(p.Name.title[0].text.content, 'Asha'); assert.equal(p.Email.email, good.email); assert.deepEqual(p['Saves most'].multi_select, [{ name: 'Recipes' }]);
 assert.equal(p['Also saves'].rich_text[0].text.content, 'Car repairs, jokes'); assert.equal(p['Wants from the app'].rich_text[0].text.content, 'Find “that” pasta, quickly'); assert.equal(p['City and country'].rich_text[0].text.content, 'Pune, India'); assert.equal(p['Wants to test'].select.name, 'Android'); assert.equal(p.Phone.phone_number, '+91 98765 43210'); assert.equal(p['Would pay'].select.name, '₹100'); assert.equal(p['Came from'].rich_text[0].text.content, 'cooks-insta');
@@ -25,7 +25,8 @@ await post(good); assert.deepEqual(Object.keys(added()), ['Name', 'Email', 'Came
 await post({ ...good, from: '<b>' }); assert.equal(added()['Came from'].rich_text[0].text.content, 'general');
 for (const bad of [{ email: 'a@gmail.com' }, { name: 'A' }, { ...good, email: 'asharao@' }, { ...good, name: 'x'.repeat(61) }, { ...good, phone: 'call me' }, { ...good, want: 'x'.repeat(1001) }, { ...good, saves: 'Hacked' }, { ...good, other: 'x'.repeat(61) }, { ...good, test: 'Yes, iPhone' }, { ...good, pro: '₹1' }]) { [status, body] = await post(bad); assert.equal(status, 400, JSON.stringify(bad)); assert.ok(body.say); assert.equal(calls.length, 0); }
 assert.equal((await post({ ...good, website: 'spam' }))[0], 200); assert.equal(calls.length, 0);
-for (const origin of ['https://evil.example', '']) { assert.equal((await post(good, { origin }))[0], 403); assert.equal(calls.length, 0); }
+assert.equal((await post(good, { origin: 'https://leoprasanna.github.io' }))[0], 200); // a page opened before the move
+for (const origin of ['https://evil.example', 'http://findablesaves.com', 'https://findablesaves.com.evil.example', '']) { assert.equal((await post(good, { origin }))[0], 403); assert.equal(calls.length, 0); }
 assert.equal((await post({ ...good, extra: 'x'.repeat(12_000) }))[0], 413);
 
 answers = [[429, { code: 'rate_limited' }, { 'retry-after': '1' }]]; assert.equal((await post(good))[0], 200); assert.equal(calls.length, 3); // waits, looks again, then saves

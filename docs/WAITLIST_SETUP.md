@@ -40,7 +40,7 @@ welcome. The relay asks the internet's address book (DNS) whether the part after
 domains, common misspellings such as `gmial.com`, and the best-known throwaway inboxes (`NOT_THEIRS` in the relay).
 If that lookup fails, the person is let in. A real-looking address can still be fake: the confirmation email settles it.
 
-It accepts sign-ups only from our site's address (`SITE` in the file: change it with the domain), checks
+It accepts sign-ups only from our site's address (`SITES` in the file: findablesaves.com, and the old github.io one), checks
 every answer, and allows 20 tries per network in ten minutes. If Notion doesn't answer, the person sees
 "That didn't save" and keeps what they typed. The page shows the real number of people who joined, counted by email address, up to a minute late.
 
@@ -53,7 +53,7 @@ The short page has no place for it yet. When you want it, send a name, a square 
 
 ## 4. Links to post
 
-`…/join/?for=cooks&at=insta`. `for` picks the headline and the example that plays first (`cooks`, `gym`, `trips`, `learners`, or leave it out) and `at`
+`findablesaves.com/?for=cooks&at=insta`. `for` picks the headline and the example that plays first (`cooks`, `gym`, `trips`, `learners`, or leave it out) and `at`
 says where it was posted. Both arrive in Notion as "Came from", for example `cooks-insta`.
 
 ## 5. Emails (needed by 17 January 2027)

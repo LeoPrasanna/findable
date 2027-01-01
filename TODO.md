@@ -57,7 +57,10 @@ names no day. Reminders are planned for 23 March until a day is chosen, so the f
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [x] 👤 **Delete the six test rows** from the Notion table: done 31 December.
-- [ ] 🔴 👤 **Brevo and a domain by 17 January**, for the reminders. Notion can't send email.
+- [ ] 🔴 👤 **Brevo by 17 January**, for the reminders. Notion can't send email. The domain is bought: findablesaves.com,
+  1 January 2027, renews every January at Cloudflare.
+- [ ] **Put the new support address in App Store Connect and Play**: `https://findablesaves.com/support.html`. The bare
+  address opens the waitlist now.
 - [ ] 👤 **Early Pro price (₹100, €5 or $5 for 3 months, first 258 people):** the page only asks who would pay. It says
   the same 3 months are planned to cost €18 in the EU and the UK, from the old €5.99 a month: confirm it. Choose a
   payment company before the email that opens it. Pro must also be on sale inside the app (see Monetization), or
@@ -796,7 +799,7 @@ price edit. Also: **Pro is only 2x the trial's 10/day**, so the upgrade story re
 - [ ] 👤 **TestFlight beta** before submitting for review. App record created 2026-09-09,
   App Store Connect Apple ID **6810128841** (already in `eas.json` → `submit`).
 - [x] **Support URL** — in-app page done 2026-08-14 (`mobile/app/support.tsx`), public
-  page live at `site/index.html` from 2026-09-13. Both point at the same address.
+  page live at `site/support.html` (was `site/index.html`) from 2026-09-13. Both point at the same address.
 
 ---
 
