@@ -53,7 +53,7 @@ The short page has no place for it yet. When you want it, send a name, a square 
 
 ## 4. Links to post
 
-`…/join/?for=cooks&at=insta`. `for` picks the headline (`cooks`, `learners`, or leave it out) and `at`
+`…/join/?for=cooks&at=insta`. `for` picks the headline and the example that plays first (`cooks`, `gym`, `trips`, `learners`, or leave it out) and `at`
 says where it was posted. Both arrive in Notion as "Came from", for example `cooks-insta`.
 
 ## 5. Emails (needed by 17 January 2027)
