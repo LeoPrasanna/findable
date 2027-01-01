@@ -68,6 +68,10 @@ def tier_for(user: AuthUser) -> str:
     — bounded and accepted (see docs/HANDOFF.md)."""
     meta = (getattr(user, "claims", None) or {}).get("app_metadata") or {}
     tier = meta.get("tier")
+    # Pro given to a tester for a while (scripts/set_tier.py): the last day it works, as "2027-01-31", UTC.
+    until = meta.get("pro_until")
+    if until and datetime.utcnow().date().isoformat() > str(until):
+        return "free"
     return tier if tier in ("free", "pro") else "free"
 
 

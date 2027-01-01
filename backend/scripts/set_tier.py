@@ -6,6 +6,7 @@ endpoint" is a standing self-upgrade hole. The RevenueCat webhook replaces this
 at launch; until then, run:
 
     python scripts/set_tier.py user@example.com pro
+    python scripts/set_tier.py user@example.com pro 30     # for a tester: ends by itself after 30 days
     python scripts/set_tier.py 8f14e5-...-uuid free
 
 Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in backend/.env.
@@ -13,6 +14,8 @@ Note: the user's app sees the new tier after their next token refresh (<=1 h),
 or immediately after they sign out and back in.
 """
 import sys
+from datetime import datetime, timedelta
+
 import httpx
 
 sys.path.insert(0, ".")
@@ -45,25 +48,28 @@ def _find_user_id(identifier: str) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) != 3 or sys.argv[2] not in VALID_TIERS:
-        sys.exit(f"Usage: python scripts/set_tier.py <email-or-user-id> <{'|'.join(VALID_TIERS)}>")
+    args = sys.argv[1:]
+    days = args.pop() if len(args) == 3 and args[1] == "pro" else None
+    if len(args) != 2 or args[1] not in VALID_TIERS or (days and not (days.isdigit() and 1 <= int(days) <= 366)):
+        sys.exit("Usage: python scripts/set_tier.py <email-or-user-id> <free|pro> [days, for pro: 1 to 366]")
     if not (settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY):
         sys.exit("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing from backend/.env")
 
-    identifier, tier = sys.argv[1], sys.argv[2]
+    identifier, tier = args
+    until = (datetime.utcnow().date() + timedelta(days=int(days))).isoformat() if days else None
     user_id = _find_user_id(identifier)
 
     r = httpx.put(
         f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/admin/users/{user_id}",
         headers=_headers(),
-        json={"app_metadata": {"tier": tier}},
+        json={"app_metadata": {"tier": tier, "pro_until": until}},
         timeout=15,
     )
     r.raise_for_status()
-    got = (r.json().get("app_metadata") or {}).get("tier")
-    if got != tier:
-        sys.exit(f"Write did not stick (server says tier={got!r}). Check the service-role key.")
-    print(f"OK: {identifier} ({user_id}) -> tier={tier}. "
+    meta = r.json().get("app_metadata") or {}
+    if (meta.get("tier"), meta.get("pro_until")) != (tier, until):
+        sys.exit(f"Write did not stick (server says tier={meta.get('tier')!r}, until {meta.get('pro_until')!r}). Check the service-role key.")
+    print(f"OK: {identifier} ({user_id}) -> tier={tier}{f' until {until}' if until else ''}. "
           f"Takes effect on their next token refresh (<=1 h) or re-login.")
 
 

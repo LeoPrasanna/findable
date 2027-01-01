@@ -78,7 +78,8 @@ def _set_tier(user_id: str, tier: str) -> None:
     r = httpx.put(
         f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/admin/users/{user_id}",
         headers={"apikey": key, "Authorization": f"Bearer {key}"},
-        json={"app_metadata": {"tier": tier}},
+        # A tester who buys Pro must not lose it on the day their free one ends. Supabase removes a key set to None.
+        json={"app_metadata": {"tier": tier, "pro_until": None}},
         timeout=15,
     )
     r.raise_for_status()
