@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Animated, Easing, AccessibilityInfo } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors, isDark, spacing } from '../constants/theme';
+import { colors, fit, isDark, spacing } from '../constants/theme';
 import { BURST, COVER, FACE, LIT, LOOP, REST, SLOTS, TICK, type Track } from './emptyDeck';
 
 /**
@@ -23,8 +23,8 @@ import { BURST, COVER, FACE, LIT, LOOP, REST, SLOTS, TICK, type Track } from './
  */
 
 /** Points per unit of the drawing. The deck itself is about 300 units wide. */
-const U = 0.75;
-const STAGE = { width: 300, height: 180 };
+const U = 0.75 * fit;
+const STAGE = { width: 300 * fit, height: 180 * fit };
 const ORANGE = '#E96B34';   // the icon's own colour; `colors.accent` is black in light mode
 const PAPER = '#F5EDE1';
 const INK = '#1C1C20';

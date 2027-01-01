@@ -4,7 +4,7 @@ import {
   type StyleProp, type ViewStyle,
 } from 'react-native';
 import { Icon } from './Icon';
-import { colors, font, radius, spacing, themed, typeface } from '../constants/theme';
+import { colors, fit, font, radius, spacing, themed, typeface } from '../constants/theme';
 import { Line, ORANGE, Pop, Tick, at, back, both, keys, mid, tones, tween, type Scene } from './picture';
 
 /**
@@ -205,7 +205,7 @@ export const SaveTour = memo(function SaveTour() {
   const { width, height } = useWindowDimensions();
   const w = Math.min(width - spacing.lg * 2, 420);
   // Smaller on a short phone, or the words under the picture hide behind the button.
-  const u = Math.min(w / W, (height * 0.3) / H);
+  const u = Math.min(w / W, (height * 0.3 * Math.sqrt(fit)) / H);
   const clocks = useRef(CARDS.map(() => new Animated.Value(0))).current;
   const pager = useRef<ScrollView>(null);
   const [n, setN] = useState(0);
@@ -304,8 +304,8 @@ const styles = themed(() => StyleSheet.create({
   wrap: { marginTop: spacing.lg, alignSelf: 'center' },
   stage: { alignItems: 'center', borderRadius: radius.lg, backgroundColor: colors.card, overflow: 'hidden' },
   words: {
-    color: colors.textPrimary, fontFamily: typeface.body, fontSize: font.lg, lineHeight: 25,
-    marginTop: spacing.md, minHeight: 50, paddingRight: spacing.sm,
+    color: colors.textPrimary, fontFamily: typeface.body, fontSize: font.lg, lineHeight: font.lg * 1.39,
+    marginTop: spacing.md, minHeight: font.lg * 2.78, paddingRight: spacing.sm,
   },
   rail: { flexDirection: 'row', gap: 6, marginTop: spacing.md },
   track: { height: 3, backgroundColor: colors.ghostLine, overflow: 'hidden' },

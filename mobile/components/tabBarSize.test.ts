@@ -63,7 +63,7 @@ assert.equal(tabBarSize(200, G).slot, MIN_SLOT);
 
 // Where the opening drops the icon. Measured on the real bar in a browser, which has no bottom inset.
 for (const [w, h, x, y] of [[320, 568, 101.5, 532], [390, 844, 125.25, 803], [440, 956, 143.5, 912], [768, 1024, 307.5, 980]] as const) {
-  const tab = libraryTab(w, h, 0);
+  const tab = libraryTab(w, h, 0, { md: 16, sm: 8 });
   assert.ok(Math.abs(tab.x - x) < 0.5 && Math.abs(tab.y - y) < 0.5, `Library tab at ${w}: ${tab.x},${tab.y} vs ${x},${y}`);
 }
 

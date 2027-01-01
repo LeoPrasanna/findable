@@ -461,16 +461,19 @@ export const WelcomePicture = memo(function WelcomePicture({ scene: Scene, u }: 
   return (
     // The words on the page say all of it, so a screen reader skips the drawing.
     <View
-      style={[styles.stage, { width: PICTURE.w * u, height: PICTURE.h * u, backgroundColor: colors.card }]}
+      style={[styles.stage, { backgroundColor: colors.card }]}
       aria-hidden
     >
-      <Scene t={t} u={u} c={tones()} />
+      {/* On a short phone the drawing is narrower than the page. The panel around it is not. */}
+      <View style={{ width: PICTURE.w * u, height: PICTURE.h * u }}>
+        <Scene t={t} u={u} c={tones()} />
+      </View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  stage: { alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden' },
+  stage: { alignItems: 'center', borderRadius: radius.lg, overflow: 'hidden' },
   said: { flexDirection: 'row' },
   small: { transform: [{ scale: 0.72 }] },
   screen: { backgroundColor: '#D6336C', overflow: 'hidden' },

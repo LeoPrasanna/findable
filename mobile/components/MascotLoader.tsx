@@ -44,21 +44,14 @@ const BOB_MS = 700;
  *  immediately by the list — which reads as a rendering glitch, not warmth. */
 const APPEAR_AFTER_MS = 350;
 
-/** When the wait passes this, say WHY. Render's free tier cold-starts for tens
- *  of seconds and silence is the thing that makes it feel broken. Quality bar
- *  #1: fail (and wait) with a clear human message. */
-const COLD_START_MS = 2500;
-
 export function MascotLoader({ label }: { label?: string } = {}) {
   const { profile } = useAuth();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [coldStart, setColdStart] = useState(false);
 
   useEffect(() => {
     const a = setTimeout(() => setVisible(true), APPEAR_AFTER_MS);
-    const b = setTimeout(() => setColdStart(true), COLD_START_MS);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    return () => clearTimeout(a);
   }, []);
 
   // Continuous motion is exactly what this setting exists to stop, and a
@@ -102,14 +95,7 @@ export function MascotLoader({ label }: { label?: string } = {}) {
 
       <View style={styles.captions}>
         <Text style={styles.caption}>{label ?? 'GETTING YOUR SLATE'}</Text>
-        {/* The single most useful thing on this screen during a real wait, and
-            the reason it is worth more than a prettier spinner: it names the
-            cause instead of leaving the user to assume the app is broken. */}
-        {coldStart && (
-          <Text style={styles.sub}>
-            Waking the server — this can take a few seconds
-          </Text>
-        )}
+        {/* A long wait is explained by WakingNote in app/_layout.tsx, on every page. */}
       </View>
     </View>
   );
@@ -140,12 +126,5 @@ const styles = themed(() => StyleSheet.create({
     fontFamily: typeface.label,
     fontSize: font.xs,
     letterSpacing: tracking.labelWide,
-  },
-  sub: {
-    color: colors.textTertiary,
-    fontFamily: typeface.body,
-    fontSize: font.sm,
-    textAlign: 'center',
-    maxWidth: 260,
   },
 }));

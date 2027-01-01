@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Stack } from 'expo-router/stack';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, StyleSheet, Platform, BackHandler, AppState } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ActivityIndicator, View, StyleSheet, Platform, BackHandler, AppState } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { HeaderMenuButton } from '../components/HomeButton';
 import { MascotLoader } from '../components/MascotLoader';
+import { Label } from '../components/kit';
 import { Opening } from '../components/Opening';
 import { saveSharedLink } from '../services/shareSave';
 import { LoginScreen } from '../components/LoginScreen';
@@ -28,8 +29,9 @@ import { WelcomeBack } from '../components/WelcomeBack';
 import { onUi, emitUi, useDismissOnBackground } from '../services/uiBus';
 import { consumeReopenPanel } from '../services/sessionFlags';
 import { refreshUsage } from '../services/usageCache';
+import { wakeServer, watchWaking } from '../services/api';
 import {
-  colors, font, typeface, themed, onSchemeChange, setScheme, isDark, SCHEME_STORAGE_KEY,
+  colors, font, radius, spacing, typeface, themed, onSchemeChange, setScheme, isDark, SCHEME_STORAGE_KEY,
 } from '../constants/theme';
 
 /** Screen titles are tracked uppercase labels, not headline type — the nav is
@@ -238,6 +240,20 @@ function ShareIntentHandler() {
   );
 }
 
+/** The page underneath is waiting for the server to wake. Without a word it looks stuck. */
+function WakingNote() {
+  const [waking, setWaking] = useState(false);
+  const { top } = useSafeAreaInsets();
+  useEffect(() => watchWaking(setWaking), []);
+  if (!waking) return null;
+  return (
+    <View style={[styles.waking, { top: top + 60 }]} accessibilityLiveRegion="polite">
+      <ActivityIndicator size="small" color={colors.textPrimary} />
+      <Label tone="ink">Waking up, one moment…</Label>
+    </View>
+  );
+}
+
 // Gate the whole app on auth: spinner during the initial session check, the login
 // screen when signed out, the app once a session exists. LoginScreen doesn't
 // navigate — AuthProvider's listener flips this gate on sign-in/out.
@@ -255,6 +271,7 @@ function Gate() {
   // re-renders against the freshly regenerated themed() sheets — instant, no
   // page reload. On web the current route survives (it's URL-driven).
   const [schemeEpoch, setSchemeEpoch] = useState(0);
+  useEffect(wakeServer, []);
   useEffect(() => onSchemeChange(() => setSchemeEpoch(e => e + 1)), []);
 
   /**
@@ -282,6 +299,7 @@ function Gate() {
     const sub = AppState.addEventListener('change', state => {
       if (state === 'background') { emitUi('dismissOverlays'); return; }
       if (state !== 'active') return;
+      wakeServer();
       emitUi('appResumed');
       // The daily AI quota may have reset while the app was away, and every
       // "you're out of AI actions" message in the app reads from this cache.
@@ -377,6 +395,7 @@ function Gate() {
           <AppProfilePanel key={`panel-${schemeEpoch}`} />
           {/* Renders nothing — it just routes an incoming share into /save. */}
           <ShareIntentHandler />
+          <WakingNote />
         </>
       ) : (
         <LoginScreen key={`login-${schemeEpoch}`} />
@@ -464,5 +483,11 @@ const styles = themed(() => StyleSheet.create({
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.background,
+  },
+  waking: {
+    position: 'absolute', alignSelf: 'center', pointerEvents: 'none',
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    paddingVertical: 10, paddingHorizontal: spacing.md,
+    borderRadius: radius.full, borderWidth: 1, borderColor: colors.ghostLine, backgroundColor: colors.cardElevated,
   },
 }));

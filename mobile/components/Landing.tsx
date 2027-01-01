@@ -72,14 +72,15 @@ import { RollingTagline } from './RollingTagline';
 /** Things worth doing with a library that already exists. Phrased as
  *  invitations, not features — this sits under a receipt, and a list of nouns
  *  next to three numbers reads as a spec sheet. */
+// One line each. About 40 letters is what the smallest phone has room for.
 const HOME_TIPS = [
-  'Ask your library a question — answered from your own saves',
-  'Turn a tutorial into a checklist you can tick off',
+  'Ask your own saves a question',
+  'Turn a tutorial into a checklist',
   'Build a guided workout, with rest timers',
   'Pull the recipe out of a cooking video',
-  'Share straight from Instagram — it saves without opening this app',
+  'Share straight from Instagram',
   'Rediscover something you forgot you kept',
-  'Bring in the posts you already saved on Instagram',
+  'Bring in what you already saved',
 ];
 
 type Stage = 'empty' | 'learning' | 'ready';
@@ -221,7 +222,7 @@ export function Landing({ onEnter }: { onEnter: () => void }) {
         </Text>
         <Text style={styles.sub}>
           {blocked
-            ? 'Your saves are safe — this screen just couldn’t load. The backend may be waking up.'
+            ? 'Your saves are safe — this screen just couldn’t load. Check your internet, then try again.'
             : copy.sub}
         </Text>
 

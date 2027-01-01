@@ -81,3 +81,5 @@ jobs:
           node --experimental-strip-types --no-warnings services/importParse.test.ts
           node --experimental-strip-types --no-warnings services/thumbStore.test.ts
           node --experimental-strip-types --no-warnings services/thumbRefresh.test.ts
+          node --experimental-strip-types --no-warnings services/wake.test.ts
+          node --experimental-strip-types --no-warnings constants/phoneSize.test.ts

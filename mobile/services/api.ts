@@ -4,6 +4,7 @@ import { dropThumb } from './thumbStore';
 import { writeGuard } from './todoMerge';
 import type { ClientMetadata } from './clientExtract';
 import type { ImportItem } from './importParse';
+import { OFFLINE, waker } from './wake';
 
 // Local dev defaults to localhost; override for cloud dev (e.g. a Codespace's
 // forwarded backend URL) by setting EXPO_PUBLIC_API_URL before `expo start`.
@@ -45,7 +46,24 @@ export function thumbCandidates(url?: string | null): string[] {
 }
 
 /** The one thing to say when no answer came back at all. Every screen says it the same way. */
-export const OFFLINE = "Can't reach Findable. Check your internet and try again.";
+export { OFFLINE };
+
+/** Every request waits here first, in case the server has gone to sleep. See wake.ts. */
+const server = waker(async ms => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return (await fetch(`${BASE_URL}/health`, { signal: controller.signal })).status;
+  } catch (e) {
+    if (controller.signal.aborted) return 0;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+});
+export const watchWaking = server.watch;
+/** Asks early, while the app is still opening, so the first page does not pay for the question. */
+export const wakeServer = () => { server.ready().catch(() => {}); };
 
 export interface Reel {
   id: string;
@@ -332,6 +350,7 @@ export const todoWrites = writeGuard();
 const TODO_PATH = /\/todos?(\/|$)/;
 
 async function request<T>(path: string, options?: RequestInit, timeoutMs = 55000): Promise<T> {
+  await server.ready();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const todoWrite = (options?.method || 'GET').toUpperCase() !== 'GET' && TODO_PATH.test(path);
@@ -365,6 +384,7 @@ async function request<T>(path: string, options?: RequestInit, timeoutMs = 55000
     // counts. GET is excluded so `getUsage()` itself cannot loop. A repaired picture
     // moves neither, and dozens can run in a row.
     if ((options?.method || 'GET').toUpperCase() !== 'GET' && !path.endsWith('/thumbnail')) onMutate?.();
+    server.answered();
     return res.json();
   } catch (e: any) {
     if (e.name === 'AbortError') {
@@ -393,6 +413,7 @@ export interface AskStreamHandlers {
  * both. Resolves with the final {answer, sources} once the stream completes.
  */
 async function askStream(question: string, handlers: AskStreamHandlers): Promise<AskResponse> {
+  await server.ready();
   const token = await getAccessToken();
   return new Promise<AskResponse>((resolve, reject) => {
     const xhr = new XMLHttpRequest();

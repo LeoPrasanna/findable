@@ -8,13 +8,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import Svg, { Path } from 'react-native-svg';
-import { isDark, spacing, typeface } from '../constants/theme';
+import { fit, isDark, spacing, typeface } from '../constants/theme';
 import { useAuth } from '../contexts/AuthContext';
 import { libraryTab } from './tabBarSize';
 import { Icon } from './Icon';
 import { MiniReel } from './MiniReel';
 import {
-  BOOKMARK, BOX, CURSOR, FOUND, LEAVE, LIT, NAME, NAME_WIDTH, POP, QUERY, RING, SECONDS, SIDE, SIDE_SHOWN, TYPED, WAIT, type Track,
+  BOOKMARK, BOX, CURSOR, FOUND, LEAVE, LIT, NAME, NAME_WIDTH, POP, QUERY, RING, SECONDS, SIDE, SIDE_SHOWN, TYPED, WAIT, settle, type Track,
 } from './openingDeck';
 
 /**
@@ -51,6 +51,7 @@ const PALETTE = {
   dark: { bg: '#000000', card: '#F5EDE1', near: '#A09990', far: '#5B5761', ink: '#F7F4EF', name: '#F7F4EF', sheet: '#1C1C20', edge: '#3A3A41' },
 };
 const PLAY = '#D9683A';
+const SETTLE = settle(fit);
 
 // Cut, not cross-fade: a fading copy of the still icon over the moving one
 // ghosts. Android fades for 400ms unless told otherwise.
@@ -94,11 +95,12 @@ function Underneath({ onReady }: { onReady: (page: Page) => void }) {
 export const Opening = memo(function Opening() {
   const [done, setDone] = useState(Platform.OS === 'web');
   const [c] = useState(() => PALETTE[Appearance.getColorScheme() === 'dark' ? 'dark' : 'light']);
-  const [edge] = useState(() => Dimensions.get('window').width / 2 + 45);
+  const [edge] = useState(() => (Dimensions.get('window').width / 2 + 45) / fit);
   const t = useRef(new Animated.Value(0)).current; // seconds
   const e = useRef(new Animated.Value(0)).current; // seconds since it started to leave
   const shown = useRef(new Animated.Value(1)).current;
   // Where things go. Values, because the page decides them after everything here is drawn.
+  // ⚠️ They are moved INSIDE the part that is drawn at `fit`, so a place on the screen is divided by it.
   const to = useRef({
     nameX: new Animated.Value(0), nameY: new Animated.Value(0), nameSize: new Animated.Value(0),
     iconX: new Animated.Value(0), iconY: new Animated.Value(0), iconSize: new Animated.Value(0), ring: new Animated.Value(1),
@@ -122,14 +124,14 @@ export const Opening = memo(function Opening() {
     // Landing.tsx's header: `lg` in from the left, `sm` under the notch, centred on its 36 point button.
     const text = 22 * PixelRatio.getFontScale();
     const size = text / 30;
-    to.nameX.setValue(spacing.lg + (NAME_WIDTH * size) / 2 - now.w / 2);
-    to.nameY.setValue(top + spacing.sm + Math.max(36, text * 1.21) / 2 - (now.h / 2 + 100));
-    to.nameSize.setValue(size - 1);
-    const tab = libraryTab(now.w, now.h, bottom);
-    to.iconX.setValue(tab.x - now.w / 2);
-    to.iconY.setValue(tab.y - now.h / 2);
-    to.iconSize.setValue(tab.icon / 100 - 1);
-    to.ring.setValue(tab.slot / 148);
+    to.nameX.setValue((spacing.lg + (NAME_WIDTH * size) / 2 - now.w / 2) / fit);
+    to.nameY.setValue((top + spacing.sm + Math.max(36, text * 1.21) / 2 - now.h / 2) / fit - 100);
+    to.nameSize.setValue(size / fit - 1);
+    const tab = libraryTab(now.w, now.h, bottom, spacing);
+    to.iconX.setValue((tab.x - now.w / 2) / fit);
+    to.iconY.setValue((tab.y - now.h / 2) / fit);
+    to.iconSize.setValue(tab.icon / 100 / fit - 1);
+    to.ring.setValue(tab.slot / 148 / fit);
     Animated.timing(e, {
       toValue: LEAVE.SECONDS, duration: LEAVE.SECONDS * 1000, easing: Easing.linear, useNativeDriver: true,
     }).start(() => setDone(true));
@@ -179,6 +181,8 @@ export const Opening = memo(function Opening() {
     >
       <Underneath onReady={ready} />
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: e.interpolate(LEAVE.cover) }]} />
+      {/* Everything that moves, at this phone's size. */}
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: on(SETTLE) }] }]}>
       <Animated.View style={[box(148, 148), styles.ring, { opacity: e.interpolate(LEAVE.ring), transform: [
         { translateX: to.iconX }, { translateY: to.iconY }, { scale: Animated.multiply(e.interpolate(LEAVE.ringSize), to.ring) },
       ] }]} />
@@ -249,6 +253,7 @@ export const Opening = memo(function Opening() {
         <View style={styles.glass}><Icon name="search" size={21} strokeWidth={2.9} color={c.ink} /></View>
         <Words style={[styles.query, { color: c.ink }]}>{QUERY}</Words>
         <Animated.View style={[styles.strip, { backgroundColor: c.sheet, opacity: on(CURSOR), transform: [{ translateX: on(TYPED) }] }]} />
+      </Animated.View>
       </Animated.View>
     </Animated.View>
   );

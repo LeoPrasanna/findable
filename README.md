@@ -86,6 +86,9 @@ SaveHere is an **iOS-first mobile app** (Android next) that turns the short-form
   either side. On a cold start those cards flick past and one lands and lights up:
   under two seconds, drawn over the app while it loads. Its first frame
   is the native splash exactly. Sources: `mobile/assets/brand/*.svg`
+- 📱 **Sizes follow the phone** — headings, gaps and drawings shrink together on a smaller
+  phone; buttons stay a full thumb wide and small print stays readable. One rule, in
+  [`mobile/constants/phoneSize.ts`](mobile/constants/phoneSize.ts)
 - 🌗 **Light / Dark / System**, switched live from the profile panel. Everything that
   colour used to encode is re-encoded so it survives an achromatic palette *and*
   colourblindness: priority is mark shape, severity is a stated heading plus border

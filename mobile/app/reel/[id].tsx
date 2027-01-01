@@ -28,7 +28,7 @@ import { TodoEditor } from '../../components/TodoEditor';
 import { Disclaimer } from '../../components/Disclaimer';
 import { TAB_BAR_CLEARANCE } from '../../components/TabBar';
 import { readFailure } from '../../services/readFailure';
-import { colors, spacing, font, radius, gradients, shadow, typeface, tracking, onImage, platformMeta, categoryFor, categoryMeta, CATEGORY_OPTIONS, themed } from '../../constants/theme';
+import { colors, fit, spacing, font, radius, gradients, shadow, typeface, tracking, onImage, platformMeta, categoryFor, categoryMeta, CATEGORY_OPTIONS, themed } from '../../constants/theme';
 
 export default function ReelDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -1134,7 +1134,7 @@ const styles = themed(() => StyleSheet.create({
 
   // The hero is a full-bleed frame with a hairline seam — no radius, no shadow.
   hero: { overflow: 'hidden', borderWidth: 1, borderColor: colors.ghostLine },
-  heroImg: { width: '100%', height: 300, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  heroImg: { width: '100%', height: 300 * fit, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   heroScrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 },
   // ⚠️ Chips on the hero keep a DARK scrim and LIGHT text in both schemes. The
   // photograph underneath does not invert, so these must not either.

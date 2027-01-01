@@ -11,7 +11,7 @@ import { api, WorkoutExercise, WorkoutPlan } from '../../../services/api';
 import { Pressable } from '../../../components/Pressable';
 import { FloatingHomeButton, goHome } from '../../../components/HomeButton';
 import { Disclaimer } from '../../../components/Disclaimer';
-import { colors, spacing, font, radius, gradients, hazeLocations, shadow, themed } from '../../../constants/theme';
+import { colors, fit, spacing, font, radius, gradients, hazeLocations, shadow, themed } from '../../../constants/theme';
 
 type Phase = 'loading' | 'ready' | 'exercise' | 'rest' | 'complete';
 
@@ -359,7 +359,7 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center', borderWidth: 1, borderColor: colors.border, gap: spacing.sm, ...shadow.md,
   },
   exerciseMuscleEmoji: { fontSize: 52 },
-  exerciseNameLarge: { color: colors.textPrimary, fontSize: 24, fontWeight: '800', letterSpacing: 1.5, textAlign: 'center' },
+  exerciseNameLarge: { color: colors.textPrimary, fontSize: font.xl, fontWeight: '800', letterSpacing: 1.5, textAlign: 'center' },
   setDotsRow: { flexDirection: 'row', gap: 8, marginTop: spacing.sm },
   setDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.border },
   setDotDone: { backgroundColor: colors.accent + '88' },
@@ -369,7 +369,7 @@ const styles = themed(() => StyleSheet.create({
     width: 150, height: 150, borderRadius: 75, alignItems: 'center', justifyContent: 'center',
     marginTop: spacing.md, ...shadow.glow,
   },
-  targetNumber: { color: colors.onAction, fontSize: 60, fontWeight: '900', lineHeight: 66 },
+  targetNumber: { color: colors.onAction, fontSize: 60 * fit, fontWeight: '900', lineHeight: 66 * fit },
   targetUnit: { color: 'rgba(255,255,255,0.85)', fontSize: font.xs, letterSpacing: 3, fontWeight: '800' },
 
   secondaryRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl, marginTop: spacing.xs },
@@ -382,7 +382,7 @@ const styles = themed(() => StyleSheet.create({
   // near-black on the dark canvas and white-on-white in light — the countdown
   // was invisible either way. It sits on the haze backdrop, so it takes the
   // normal ink like every other text element on this screen.
-  restCount: { color: colors.textPrimary, fontSize: 110, fontWeight: '900', lineHeight: 116 },
+  restCount: { color: colors.textPrimary, fontSize: 110 * fit, fontWeight: '900', lineHeight: 116 * fit },
   restUnit: { color: colors.textSecondary, fontSize: font.sm, letterSpacing: 4, fontWeight: '700', marginTop: -spacing.sm },
   restBarTrack: { width: '80%', height: 8, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: radius.full, overflow: 'hidden', marginTop: spacing.md },
   restBarFillWrap: { height: '100%' },
