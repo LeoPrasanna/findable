@@ -77,7 +77,7 @@
         <button class="b go" id="go"><span>Join the waitlist</span></button>
         <small><b class="free">Free to join.</b> By joining you agree to get emails about Findable, and you can unsubscribe from any of them. <a href="../privacy.html#waitlist">How we use your details</a></small>
       </form>
-      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><div id="tester" hidden><p>We’re adding you to our test group. We’ll email you when the app is ready to try.</p><p>If you like what you see, you can get 3 months of Pro for <span class="now">US$5</span>. That price is for the first 258 people who pay. There’s nothing to pay today.</p></div><fieldset id="ask" hidden><legend>Want to try the app before launch?</legend><div class="chips"><button type="button" value="Android">Yes, Android</button><button type="button" value="iPhone">Yes, iPhone</button></div><p class="oops" id="sorry" role="alert" hidden></p></fieldset><p>We plan to launch in March or April 2027. We’ll email you 7 days before, and again on the day.</p><p><b>New here? Check your inbox.</b> We’ve sent you a welcome email. If you can’t see it, look in spam. Every email has a link to stop them.</p></div>
+      <div class="done" id="done" tabindex="-1" hidden><h2>You’re in.</h2><p id="paid" hidden>You said yes to early Pro. We’ll email you when it’s time to pay. There’s nothing to pay now.</p><div id="tester" hidden><p>We’re adding you to our test group. We’ll email you when the app is ready to try.</p><p>If you like what you see, you can get 3 months of Pro for <span class="now">US$5</span>. That price is for the first 258 people who pay. There’s nothing to pay today.</p></div><fieldset id="ask" hidden><legend>Want to try the app before launch?</legend><div class="chips"><button type="button" value="Android">Yes, Android</button><button type="button" value="iPhone">Yes, iPhone</button></div><p class="oops" id="sorry" role="alert" hidden></p></fieldset><p>We plan to launch in March or April 2027. We’ll email you 7 days before, and again on the day.</p><p id="mailed" hidden><b>New here? Check your inbox.</b> We’ve sent you a welcome email. If you can’t see it, look in spam. Every email has a link to stop them.</p></div>
     </div>
   </div>
 </div>
@@ -191,8 +191,8 @@ async function save() {
   go.disabled = ask.disabled = true; go.innerHTML = '<span>Saving…</span>'; bad.hidden = true;
   try {
     const r = await fetch(relay, { method: 'POST', body, signal: AbortSignal.timeout(20000) });
-    const { ok, say } = await r.json();
-    if (ok) { done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; tester.hidden = !/Android|iPhone/.test(body.get('test')); paid.hidden = !body.has('pro') || !tester.hidden; ask.hidden = body.has('test'); join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); joined('reload'); }
+    const { ok, say, mail } = await r.json();
+    if (ok) { mailed.hidden = !mail; done.firstElementChild.textContent = `You’re in, ${join.elements.name.value.trim()}.`; tester.hidden = !/Android|iPhone/.test(body.get('test')); paid.hidden = !body.has('pro') || !tester.hidden; ask.hidden = body.has('test'); join.hidden = true; done.hidden = false; done.focus(); done.scrollIntoView({ block: 'center' }); joined('reload'); }
     else fail(say);
   } catch { fail('That didn’t save. Check your connection and press the button again.'); }
   go.disabled = ask.disabled = false; label();

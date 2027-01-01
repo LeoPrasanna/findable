@@ -57,6 +57,9 @@ names no day. Plan for 23 March until a day is chosen.
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [x] 👤 **Delete the six test rows** from the Notion table: done 31 December.
+- [ ] 🔴 👤 **Save `GMAIL_APP_PASSWORD` in Supabase, from 8 January 2027.** Google blocks sensitive changes on the support account for 7 days
+  after its details change. Don't change its password or recovery phone again, or the wait starts over. Until it's saved no welcome
+  email goes out, and the page doesn't mention one. Then send it to everyone whose "Welcome email sent" is empty.
 - [ ] 🔴 **Three more emails:** one to the test group when the app is ready to try (needs the test links), a countdown to
   everyone 7 days before launch, 16 March if launch is 23 March (needs the day), and "it's out" on launch day. Details: docs/WAITLIST_SETUP.md, section 5.
   Gmail can carry them up to about 400 people; past that, Brevo. The domain is bought: findablesaves.com,
