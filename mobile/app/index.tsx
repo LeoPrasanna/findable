@@ -54,8 +54,8 @@ const LIBRARY_CAPABILITIES = [
   'Summarize any reel you save',
   'Extract cooking recipes, step by step',
   'Build guided workouts with rest timers',
-  'Turn a tutorial into a checklist you can tick off',
-  'Ask your library — answered from your own saves',
+  'Turn a tutorial into a checklist',
+  'Ask your own saves a question',
   'Rediscover saves you forgot you had',
 ];
 

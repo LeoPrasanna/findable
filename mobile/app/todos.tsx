@@ -796,7 +796,7 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 88,
     backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.sm + 4, paddingLeft: spacing.md,
   },
-  cardTitle: { fontFamily: typeface.display, fontSize: font.lg, lineHeight: 23, letterSpacing: tracking.heading },
+  cardTitle: { fontFamily: typeface.display, fontSize: font.lg, lineHeight: font.lg * 1.28, letterSpacing: tracking.heading },
   // Later: a plain line, so it never competes with today.
   row: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,

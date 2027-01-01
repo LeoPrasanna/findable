@@ -1,5 +1,6 @@
-import { Platform, Appearance } from 'react-native';
+import { Platform, Appearance, Dimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fitFor, gapFor, textFor } from './phoneSize';
 
 /**
  * Findable design system — "Contact Sheet".
@@ -461,13 +462,19 @@ export const CATEGORY_OPTIONS = [
  *  so it is not in the list above. */
 export const IMPORTED = 'imported';
 
+/** 1 on a big phone, less on a smaller one. See phoneSize.ts. Read once: a phone does not change size. */
+const screen = Dimensions.get('window');
+export const fit = fitFor(screen.width, screen.height);
+const gap = (size: number) => gapFor(size, fit);
+const text = (size: number) => textFor(size, fit);
+
 export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 16,
-  lg: 24,
-  xl: 32,
-  xxl: 48,
+  xs: gap(4),
+  sm: gap(8),
+  md: gap(16),
+  lg: gap(24),
+  xl: gap(32),
+  xxl: gap(48),
 };
 
 /**
@@ -640,11 +647,11 @@ export const typeface = {
 export const font = {
   xs: 10,      // tracked uppercase labels ONLY — never sentence copy
   sm: 12,
-  md: 15,      // body
-  lg: 18,
-  xl: 24,
-  xxl: 29,
-  display: 44,
+  md: text(15),      // body
+  lg: text(18),
+  xl: text(24),
+  xxl: text(29),
+  display: text(44),
 };
 
 /**
@@ -662,9 +669,9 @@ export const font = {
  * counters shut. The heavier the weight, the less tightening it wants.
  */
 export const tracking = {
-  display: -1.1,    // -0.025em at 44
-  title: -0.72,     // -0.025em at 29
-  heading: -0.36,
+  display: -1.1 * fit,    // -0.025em at 44
+  title: -0.72 * fit,     // -0.025em at 29
+  heading: -0.36 * fit,
   body: 0,
   /** +0.06em at 10px. Uppercase labels. */
   label: 0.6,

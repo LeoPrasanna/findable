@@ -12,6 +12,8 @@
  * they are multiplied by `U` in Opening.tsx (the icon's own 256-unit canvas).
  */
 export const SECONDS = 2;
+/** The first frame is the phone's own splash, which has one size. From there it grows into `fit`, this phone's size. */
+export const settle = (fit: number) => track([0.04, 0.5, 1, fit, both]);
 /** How much longer the finished icon may wait for the home page to be ready underneath it. */
 export const WAIT = 1.5;
 

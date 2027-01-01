@@ -129,7 +129,7 @@ and a mismatched update does not warn.
 | Platform | Runtime | Build | Previous |
 |---|---|---|---|
 | iOS | `a5b161650cc35b7fa14794b6ba27a67da6894e58` | 1.0.15 (accepted by Apple 2026-12-26) | `a341cf3c…` (1.0.14) |
-| Android | `092810b0d358fa0f18526bbe5188290fd91b1793` | build 16 (versionCode 16) | `7bc09f03…` (build 15) |
+| Android | `092810b0d358fa0f18526bbe5188290fd91b1793` | builds 16 and 17 (17 is the testers' link, 2027-01-01) | `7bc09f03…` (build 15) |
 
 ⚠️ **These two match only with LF line endings; 1.0.14 and build 15 matched with CRLF.**
 `mobile/.gitattributes` now pins the hashed files to LF. Without it, the same commit on this
@@ -1464,4 +1464,13 @@ These cost real time already. Full context in [`docs/SHIPPED.md`](docs/SHIPPED.m
 - **YouTube Data API** recovers descriptions, not transcripts. 10,000 free units/day;
   `videos.list` costs 1 unit; the extraction cache is keyed by URL globally, so a popular
   link costs one call no matter how many users save it.
-- **Free-tier cold starts** — ~50s to wake after 15 minutes idle.
+- **Free-tier cold starts** — ~50s to wake after 15 minutes idle. Since 1 January 2027 a job in the savehere-dev database
+  calls `/health` every 10 minutes, so staging stays awake for testers and Apple's reviewer. See it with
+  `select * from cron.job`; stop it with `select cron.unschedule('keep-staging-awake')`.
+  - [ ] 🔴 **Once Apple approves 1.0.15, pause it at night:** Render gives 750 free hours a month, a 31-day month has 744, and past 750
+    it suspends the server until the next month. `select cron.schedule('keep-staging-awake', '*/10 0-20 * * *', …same command…)`
+    rests it from 2:30 to 5:30 am IST. Delete the job when the server moves to a paid plan.
+  - [x] **The app waits for the server** (2027-01-01, `mobile/services/wake.ts`): it asks `/health` first, says "Waking up, one
+    moment…" after 3 seconds, and gives up after 3 minutes (the slowest real wake-up took 2). The request itself is never sent twice.
+  - [ ] 🔴 **iPhone still has the old app.** That change, and "sizes follow the phone" (`mobile/constants/phoneSize.ts`), went to Android
+    only, because an update also reaches the copy Apple is reviewing. Publish to iPhone the day 1.0.15 is approved.

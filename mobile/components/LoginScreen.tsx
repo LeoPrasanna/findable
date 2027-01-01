@@ -17,7 +17,7 @@ import * as haptics from '../services/haptics';
 
 import { Label, Wordmark } from './kit';
 import { MockReel, MOCK_REEL_H } from './MockReel';
-import { colors, spacing, font, radius, typeface, themed, gradients, hazeLocations, isDark } from '../constants/theme';
+import { colors, fit, spacing, font, radius, typeface, themed, gradients, hazeLocations, isDark } from '../constants/theme';
 
 /**
  * The sign-in screen. TWO WAYS IN, AND ONLY TWO: Apple and Google.
@@ -282,7 +282,7 @@ export function LoginScreen() {
         />
         <View style={[styles.welcome, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.lg }]}>
           <View style={styles.welcomeMid}>
-            <Wordmark size={52} />
+            <Wordmark size={52 * fit} />
             <Label wide style={styles.welcomeSub}>Everything you saved · actually findable</Label>
           </View>
 

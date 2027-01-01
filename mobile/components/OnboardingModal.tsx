@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Label, Body, Rail, FilledButton } from './kit';
 import { IMPORT_NAMES, PICTURE, SCENES, WelcomePicture } from './WelcomePictures';
-import { colors, spacing, font, tracking, typeface, motion, themed } from '../constants/theme';
+import { colors, fit, spacing, font, tracking, typeface, motion, themed } from '../constants/theme';
 import { useAuth } from '../contexts/AuthContext';
 import { getCachedUsage, onUsage } from '../services/usageCache';
 import { trialIntro } from '../services/saveQuota';
@@ -90,17 +90,23 @@ const STEPS: Step[] = [
   },
 ];
 
+/** Any smaller and the picture's own words cannot be read. The page scrolls instead. */
+const SMALLEST = 0.5;
+
 export function OnboardingModal() {
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState(0);
   const [checked, setChecked] = useState(false);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  // As big as fits beside the words and the button: 400 is what those take up, at most.
-  const u = Math.min(
-    (Math.min(width, 480) - spacing.lg * 2) / PICTURE.w,
-    Math.max(0.5, (height - insets.top - insets.bottom - 400) / PICTURE.h),
-  );
+  // The picture is as big as the words and the button leave room for, measured on this very
+  // phone. The first page has the most words, so the pages after it keep its size.
+  // Kept with the screen it was measured on, or turning the phone back would leave it small.
+  const screen = `${width}x${height}`;
+  const [measured, setMeasured] = useState({ screen, room: 0 });
+  const room = measured.screen === screen ? measured.room : 0;
+  const widest = (Math.min(width, 480) - spacing.lg * 2) / PICTURE.w;
+  const u = Math.min(widest, Math.max(SMALLEST, (room || height - insets.top - insets.bottom - 400 * fit) / PICTURE.h));
   const { session } = useAuth();
   const slideX = useRef(new Animated.Value(0)).current;
   const fadeIn = useRef(new Animated.Value(0)).current;
@@ -203,7 +209,12 @@ export function OnboardingModal() {
         <Animated.View style={[styles.page, { transform: [{ translateX: slideX }] }]}>
           {/* Scrolls only where a small phone or large text leaves too little room. */}
           <ScrollView key={step} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.pageIn}>
-            {visible && <WelcomePicture scene={SCENES[current.scene]} u={u} />}
+            <View
+              style={[styles.picture, { maxHeight: PICTURE.h * (room ? u : widest) }]}
+              onLayout={({ nativeEvent: { layout: { height: h } } }) => setMeasured(m => ({ screen, room: m.screen === screen && m.room ? Math.min(m.room, h) : h }))}
+            >
+              {visible && <WelcomePicture scene={SCENES[current.scene]} u={u} />}
+            </View>
             <Text style={styles.title}>{current.title}</Text>
             <Body style={styles.desc}>{current.description}</Body>
             {current.fine && <Text style={styles.fine}>{current.fine(usage)}</Text>}
@@ -238,7 +249,8 @@ const styles = themed(() => StyleSheet.create({
   },
 
   page: { flex: 1 },
-  pageIn: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  picture: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: PICTURE.h * SMALLEST },
+  pageIn: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' },
   title: {
     color: colors.textPrimary,
     fontFamily: typeface.display,
@@ -247,8 +259,8 @@ const styles = themed(() => StyleSheet.create({
     letterSpacing: tracking.title,
     marginTop: spacing.lg,
   },
-  desc: { marginTop: 12, lineHeight: 23 },
-  fine: { color: colors.textTertiary, fontFamily: typeface.body, fontSize: font.sm, lineHeight: 18, marginTop: 12 },
+  desc: { marginTop: spacing.sm * 1.5, lineHeight: font.md * 1.53 },
+  fine: { color: colors.textTertiary, fontFamily: typeface.body, fontSize: font.sm, lineHeight: 18, marginTop: spacing.sm * 1.5 },
 
   foot: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md },
   terms: { textAlign: 'center' },
