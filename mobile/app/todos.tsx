@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useRef, useEffect, memo } from 'react';
-import { View, Text, Image, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Modal } from 'react-native';
+import { Animated, Easing, View, Text, Image, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, Modal } from 'react-native';
 import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -20,6 +20,7 @@ import { TodoSettingsSheet } from '../components/TodoSettingsSheet';
 import { syncReminders, askReminderPermission } from '../services/reminders';
 import { bucketOf, formatDue, todayISO, Bucket } from '../services/todoDates';
 import { mergeTodoList } from '../services/todoMerge';
+import { idNow, rowOf } from '../services/todoDrafts';
 import { useTodoSettings } from '../services/todoSettings';
 import { fetchSlate, heldSlate, holdSlate, slateRead } from '../services/todoCache';
 import { keepThumb, localThumb } from '../services/thumbStore';
@@ -29,7 +30,7 @@ import { colors, spacing, font, radius, tracking, typeface, gradients, shadow, t
 
 /** Said in words, and only when it is not the ordinary case. It was a small square, solid
  *  or hollow, that nobody could be expected to decode. */
-const PRIORITY_TEXT = { high: 'High priority', medium: null, low: 'Low priority' } as const;
+const PRIORITY_TEXT = { high: 'High priority', medium: 'Medium priority', low: null } as const;
 
 /** "Someday" sits last by default — undated items are the ones you're least
  *  committed to, and burying them keeps the top of the list honest. Settings can
@@ -103,6 +104,9 @@ function SpinningGear({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** Ticked to gone: a third to change your mind, half to fade, the rest for the list to close up. */
+const LEAVE_MS = 2600;
+
 /**
  * The linked save's own picture. This is where the Slate's colour comes from: the theme
  * keeps the controls grey so that people's saves are the only colour on screen, and this
@@ -136,8 +140,10 @@ function SaveThumb({ id, url, small }: { id: string; url?: string | null; small?
  * per-row arrows (`onToggle={() => toggle(t)}`) every row's props changed
  * identity on every render and memo would have been decorative.
  */
-const TodoRow = memo(function TodoRow({ todo, now, onToggle, onEdit, onOpenReel }: {
+const TodoRow = memo(function TodoRow({ todo, now, onToggle, onEdit, onOpenReel, onGone }: {
   todo: Todo;
+  /** Called once a task ticked here has faded away. Left out when finished tasks are kept in view. */
+  onGone?: (todo: Todo) => void;
   now?: boolean;
   onToggle: (todo: Todo) => void;
   onEdit: (todo: Todo) => void;
@@ -149,11 +155,38 @@ const TodoRow = memo(function TodoRow({ todo, now, onToggle, onEdit, onOpenReel 
   // Under a TODAY or SOMEDAY heading the date would only repeat the heading.
   const due = bucket === 'today' || bucket === 'someday' ? null : formatDue(todo.due_date);
   const meta = [due, PRIORITY_TEXT[todo.priority]].filter(Boolean).join(' · ');
+
+  // Ticked: crossed out and grey, a moment to change your mind, a slow fade, then the list
+  // closes up. Another tap at any point brings it back. A task that was already done when it
+  // arrived (Undo put it back) stays.
+  const cameDone = useRef(done);
+  const latest = useRef(todo);
+  latest.current = todo;   // it may get its real id while it fades
+  const going = done && !!onGone && !cameDone.current;
+  const left = useRef(new Animated.Value(0)).current;
+  const tall = useRef(0);
+  useEffect(() => {
+    if (!done) cameDone.current = false;
+    if (!going) return;
+    const run = Animated.timing(left, { toValue: 1, duration: LEAVE_MS, easing: Easing.linear, useNativeDriver: false });
+    run.start(({ finished }) => { if (finished) onGone?.(latest.current); });
+    return () => { run.stop(); left.setValue(0); };
+  }, [going, done]);
+  const at = (inputRange: number[], outputRange: number[]) => left.interpolate({ inputRange, outputRange });
+
   return (
-    // The whole row eases back when it's done: it stays readable (so tapping
-    // again to undo is obvious) but visibly stops competing with what's left.
+    <Animated.View
+      onLayout={e => { if (!going) tall.current = e.nativeEvent.layout.height; }}
+      style={going && {
+        overflow: 'hidden', opacity: at([0, 0.35, 0.85, 1], [1, 1, 0, 0]),
+        height: tall.current ? at([0, 0.85, 1], [tall.current, tall.current, 0]) : undefined,
+        marginBottom: at([0, 0.85, 1], [0, 0, now ? -spacing.sm : 0]),
+      }}
+    >
+    {/* The whole row eases back when it's done: it stays readable (so tapping
+        again to undo is obvious) but visibly stops competing with what's left. */}
     <MotiView
-      animate={{ opacity: done ? 0.62 : 1, scale: done ? 0.99 : 1 }}
+      animate={{ opacity: done ? 0.5 : 1, scale: done ? 0.99 : 1 }}
       transition={{ type: 'timing', duration: 260 }}
       style={now ? styles.card : styles.row}
     >
@@ -201,7 +234,7 @@ const TodoRow = memo(function TodoRow({ todo, now, onToggle, onEdit, onOpenReel 
         <Text style={[styles.rowTitle, now && styles.cardTitle, done && styles.rowTitleDone]} numberOfLines={2}>
           {todo.title}
         </Text>
-        {now && !!todo.description && !done && (
+        {now && !!todo.description && (!done || going) && (
           <Text style={styles.rowDesc} numberOfLines={1}>{todo.description}</Text>
         )}
         {!!meta && <Text style={[styles.meta, overdue && styles.metaOverdue]}>{meta}</Text>}
@@ -218,6 +251,7 @@ const TodoRow = memo(function TodoRow({ todo, now, onToggle, onEdit, onOpenReel 
         </Pressable>
       )}
     </MotiView>
+    </Animated.View>
   );
 });
 
@@ -355,9 +389,8 @@ export default function TodosScreen() {
 
   const toggle = useCallback(async (todo: Todo) => {
     const next = !todo.completed;
-    // Optimistic, and the item STAYS in place while checked — tapping again is
-    // the undo. It drops off the list on the next load, which is the natural
-    // moment for it to disappear.
+    // Optimistic. The row then fades out by itself (see TodoRow), and tapping it again
+    // before it is gone is the undo.
     setTodos(ts => ts.map(t => (t.id === todo.id ? { ...t, completed: next } : t)));
     setStats(s => s && {
       ...s,
@@ -374,8 +407,9 @@ export default function TodosScreen() {
     // box for seconds before anything acknowledged it. The prompt only offers to
     // delete a save, and that deletion is its own explicit confirmed action, so
     // there is nothing unsafe about asking optimistically; a failed update
-    // dismisses it again below.
-    if (next && todo.reel_id && settings.askDeleteSaveOnDone) {
+    // dismisses it again below. When the row is about to fade away the question waits for
+    // that (`gone`), or it would cover the very thing it is about.
+    if (next && settings.showCompleted && todo.reel_id && settings.askDeleteSaveOnDone) {
       setFinished({ ...todo, completed: true });
     }
 
@@ -389,7 +423,7 @@ export default function TodosScreen() {
     } catch (e: any) {
       // The tick didn't stick, so the celebration mustn't stand either.
       setFinished(null);
-      setTodos(ts => ts.map(t => (t.id === todo.id ? { ...t, completed: !next } : t)));
+      setTodos(ts => ts.map(t => (rowOf(t.id) === rowOf(todo.id) ? { ...t, completed: !next } : t)));
       setStats(s => s && {
         ...s,
         open: s.open + (next ? 1 : -1),
@@ -398,9 +432,20 @@ export default function TodosScreen() {
           ? null
           : Math.max(0, s.completed_today + (next ? -1 : 1)),
       });
-      setError(e?.message || "Couldn't update that.");
+      const why = e?.message || "Couldn't update that.";
+      setError(why);
+      // On a slow connection the row has already faded away, and it may not even exist any
+      // more. The server knows; the reason stays on screen either way.
+      await load();
+      setError(why);
     }
-  }, [settings.askDeleteSaveOnDone]);
+  }, [settings.askDeleteSaveOnDone, settings.showCompleted, load]);
+
+  /** A ticked row has finished fading. Only now is it out of the way of the question. */
+  const gone = useCallback((todo: Todo) => {
+    setTodos(ts => ts.filter(t => t.id !== todo.id || !t.completed));
+    if (todo.reel_id && settings.askDeleteSaveOnDone && navigation.isFocused()) setFinished(todo);
+  }, [settings.askDeleteSaveOnDone, navigation]);
 
   /** "Yes, delete the saved card." The task itself survives — the server
    *  unlinks it rather than cascading, so the record of what you did remains. */
@@ -446,7 +491,8 @@ export default function TodosScreen() {
   // Anything still in the grace window when the screen goes away gets committed.
   useEffect(() => flushPending, [flushPending]);
 
-  const remove = useCallback((todo: Todo) => {
+  const remove = useCallback((picked: Todo) => {
+    const todo = { ...picked, id: idNow(picked.id) };   // it may have been created while its sheet was open
     // A second delete inside the window commits the first — one undo slot keeps
     // the interaction honest instead of stacking toasts nobody reads.
     flushPending();
@@ -513,11 +559,21 @@ export default function TodosScreen() {
    * refresh, which nobody notices.
    */
   const onSaved = useCallback((saved: Todo, replaces?: string) => {
+    const same = (t: Todo) => rowOf(t.id) === rowOf(saved.id);
+    // Deleted before it was even created: Undo has to bring back the real one.
+    const binned = pending.current;
+    if (replaces && binned && same(binned.todo)) binned.todo = { ...saved, completed: binned.todo.completed };
     setTodos(ts => {
-      const was = ts.find(t => t.id === saved.id || t.id === replaces);
+      const was = ts.find(same);
+      if (replaces && !was) return ts;   // already ticked and gone, or deleted
       return [
-        ...ts.filter(t => t.id !== saved.id && t.id !== replaces),
-        { ...saved, thumbnail_url: saved.thumbnail_url ?? was?.thumbnail_url },
+        ...ts.filter(t => !same(t)),
+        {
+          ...saved, id: idNow(saved.id),
+          // The server answers with what it was sent, which was before any tick since.
+          completed: replaces && was ? was.completed : saved.completed,
+          thumbnail_url: saved.thumbnail_url ?? was?.thumbnail_url,
+        },
       ];
     });
   }, []);
@@ -626,12 +682,13 @@ export default function TodosScreen() {
               </View>
               {section.items.map(t => (
                 <TodoRow
-                  key={t.id}
+                  key={rowOf(t.id)}
                   todo={t}
                   now={section.now}
                   onToggle={toggle}
                   onEdit={openEdit}
                   onOpenReel={openReel}
+                  onGone={settings.showCompleted ? undefined : gone}
                 />
               ))}
             </View>
