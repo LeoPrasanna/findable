@@ -1,11 +1,14 @@
 // Saves one waitlist sign-up as a row in Notion, and says how many people are waiting.
 // It exists because site/join is a public page and cannot hold the Notion key.
+// Also sends each new person one welcome email from our Gmail (mail.ts), and takes people off the list.
 // Deployed to Supabase, not with the site. Setup: docs/WAITLIST_SETUP.md
+import { letter, send } from './mail.ts';
 const SITES = ['https://findablesaves.com', 'https://leoprasanna.github.io']; // the old one sends people on to the new one
 const TABLE = '44327e47-76e1-8119-9663-000b6d332109'; // useless without the key
 const SAVES = ['Recipes', 'Workouts', 'Travel', 'Work and learning', 'Something else']; // the last one left the page for a box to type in; a page opened before that can still send it
 const TEST = ['iPhone', 'Android', 'No thanks'];
 const PRO = ['₹100', '€5', '$5'];
+const A_DAY = 400; // welcome emails. Gmail stops a personal account at about 500 a day, and the rest is for writing to people ourselves
 // Any address that can get email is welcome: college, work, own domain (owner's choice, 2026-12-31). These two kinds also get email, but never reach the person.
 const MISSPELLED = 'bmail fmail gail gamil ggmail gmaail gmai gmaiil gmaol gmil gmmail gmqil gmsil gmzil gnail gimail hmail hotmai hotmali hotmil htmail ciloud iccloud iclod iclou icluod iicloud iloud ooutlook oulook oultook outloko outloo outlookk outloook outolok outook outtlook ouutlook uotlook utlook'.split(' ').map(n => n + '.com');
 // ponytail: only the best-known throwaway inboxes. New ones appear every week; the confirmation email is what catches those.
@@ -87,8 +90,31 @@ function remember(who: string, row: any) {
 }
 async function already(who: string) {
   const seen = just.get(who);
-  if (seen && Date.now() - seen.at < 30_000) return seen.row;
-  for await (const row of rows()) if (inbox(row.properties.Email.email) === who) return row;
+  if (seen && Date.now() - seen.at < 30_000) return { row: seen.row, today: 0 };
+  let today = 0;
+  for await (const row of rows()) {
+    if (inbox(row.properties.Email.email) === who) return { row, today: 0 };
+    if (Date.now() - Date.parse(row.created_time) < 86_400_000) today++;
+  }
+  return { row: undefined, today };
+}
+
+// After they have their answer: a slow or refused email never holds up or loses a sign-up. "Welcome email sent" stays empty in Notion if it didn't go.
+async function welcome(id: string, name: string, email: string) {
+  const pass = Deno.env.get('GMAIL_APP_PASSWORD');
+  if (!pass || !id) return;
+  const sending = send(email, letter(name, id), `${Deno.env.get('SUPABASE_URL')}/functions/v1/waitlist?leave=${id}`, pass)
+    .then(() => notion(`pages/${id}`, { properties: { 'Welcome email sent': { checkbox: true } } }, 'PATCH'))
+    .catch(e => { console.error('waitlist: welcome email:', e.message); });
+  const later = (globalThis as any).EdgeRuntime;
+  later ? later.waitUntil(sending) : await sending;
+}
+
+// From the link in the email, or from Gmail's own Unsubscribe button, which comes from Google's computers and not from our page.
+async function stop(id: string) {
+  if (!/^[0-9a-f]{8}(-?[0-9a-f]{4}){3}-?[0-9a-f]{12}$/.test(id)) return reply(400, { say: 'That link is broken. Please write to us.' });
+  await notion(`pages/${id}`, { properties: { Status: { status: { name: 'Stopped' } } } }, 'PATCH');
+  return reply(200, { ok: true });
 }
 
 async function join(raw: string) {
@@ -119,14 +145,19 @@ async function join(raw: string) {
   };
   // One row per person. Joining again keeps what they said first and only fills in what was empty, such as a yes to Pro. A yes to testing also replaces a "No thanks".
   // They see the same "You're in" as everyone, so nobody can use this page to find out who has joined.
-  const row = await already(who).catch(e => { console.error('waitlist: could not look for a repeat:', e.message); }); // a repeat is better than losing someone
+  const { row, today } = await already(who).catch(e => { console.error('waitlist: could not look for a repeat:', e.message); return { row: undefined, today: Infinity }; }); // a repeat is better than losing someone, but they don't get a second email
   if (row) {
     const empty = Object.entries(properties).filter(([k]) => { const p = row.properties[k], v = p?.[p.type]; return !v || v.length === 0 || (v.name === 'No thanks' && test !== v.name); });
+    const back = row.properties.Status?.status?.name === 'Stopped'; // they left, and joined again
+    if (back) empty.push(['Status', { status: { name: 'New' } } as any]);
     if (empty.length) remember(who, await notion(`pages/${row.id}`, { properties: Object.fromEntries(empty) }, 'PATCH'));
+    if (back) await welcome(row.id, name, email);
     return reply(200, { ok: true });
   }
-  remember(who, await notion('pages', { parent: { type: 'data_source_id', data_source_id: TABLE }, properties }));
+  const made = await notion('pages', { parent: { type: 'data_source_id', data_source_id: TABLE }, properties });
+  remember(who, made);
   counted.at = 0; // so the person who just joined is in the number they see next
+  if (today < A_DAY) await welcome(made.id, name, email); else console.error('waitlist: no welcome email, too many today or the list was unreadable');
   return reply(200, { ok: true });
 }
 
@@ -135,8 +166,10 @@ Deno.serve(async req => {
     if (!Deno.env.get('NOTION_TOKEN')) throw new Error('NOTION_TOKEN is not set');
     if (req.method === 'GET') return reply(200, { n: await count() }, { 'cache-control': 'public, max-age=60' });
     if (req.method !== 'POST') return reply(405, { say: 'Not allowed.' }, { allow: 'GET, POST' });
-    if (!SITES.includes(req.headers.get('origin') ?? '')) return reply(403, { say: 'Please join from our website.' });
+    const leave = new URL(req.url).searchParams.get('leave');
+    if (leave === null && !SITES.includes(req.headers.get('origin') ?? '')) return reply(403, { say: 'Please join from our website.' });
     if (tooMany((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim())) return reply(429, { say: 'Too many tries from your network. Please wait ten minutes.' });
+    if (leave !== null) return await stop(leave);
     const raw = await req.text();
     return raw.length > 12_000 ? reply(413, { say: 'One of your answers is too long.' }) : await join(raw);
   } catch (e) {

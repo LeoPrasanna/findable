@@ -57,7 +57,8 @@ names no day. Reminders are planned for 23 March until a day is chosen, so the f
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [x] 👤 **Delete the six test rows** from the Notion table: done 31 December.
-- [ ] 🔴 👤 **Brevo by 17 January**, for the reminders. Notion can't send email. The domain is bought: findablesaves.com,
+- [ ] 🔴 **Reminder emails by 17 January.** The welcome email goes from our Gmail (docs/WAITLIST_SETUP.md, section 5).
+  Gmail can carry the reminders up to about 400 people; past that, Brevo. The domain is bought: findablesaves.com,
   1 January 2027, renews every January at Cloudflare.
 - [ ] **Put the new support address in App Store Connect and Play**: `https://findablesaves.com/support.html`. The bare
   address opens the waitlist now.

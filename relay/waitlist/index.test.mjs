@@ -1,9 +1,9 @@
 // node --experimental-strip-types relay/waitlist/index.test.mjs   (Notion is a stand-in; nothing leaves this computer)
 import assert from 'node:assert/strict';
-let serve, token = 'test', calls = [], answers = [], list = []; // list: who is in the table already
+let serve, token = 'test', gmail = '', calls = [], answers = [], list = []; // list: who is in the table already
 class NotFound extends Error {}
 const mail = { 'gmial.com': [], 'g.com': null, 'example.com': [{ exchange: '.' }], 'gmail.co': [{ exchange: '' }], 'down.edu': new Error('no answer') }; // the rest get email
-globalThis.Deno = { env: { get: () => token }, serve: h => { serve = h; }, errors: { NotFound }, resolveDns: async at => { const m = at in mail ? mail[at] : [{ exchange: 'mx.' + at }]; if (!m) throw new NotFound(); if (m instanceof Error) throw m; return m; } };
+globalThis.Deno = { env: { get: k => k === 'GMAIL_APP_PASSWORD' ? gmail : k === 'SUPABASE_URL' ? 'https://x.supabase.co' : token }, serve: h => { serve = h; }, errors: { NotFound }, resolveDns: async at => { const m = at in mail ? mail[at] : [{ exchange: 'mx.' + at }]; if (!m) throw new NotFound(); if (m instanceof Error) throw m; return m; } };
 globalThis.fetch = async (url, o) => { calls.push({ url, how: o.method, auth: o.headers.authorization, body: JSON.parse(o.body) }); const [status, body, headers] = answers.shift() ?? [200, url.includes('/query') ? { results: list, has_more: false } : {}]; return new Response(JSON.stringify(body), { status, headers }); };
 const errors = []; console.error = (...a) => errors.push(a.join(' '));
 await import('./index.ts');
@@ -67,4 +67,29 @@ for (const at of ['gmail.com', 'yahoo.co.in', 'hotmail.fr', 'icloud.com', 'priva
 for (const at of ['gmial.com', 'g.com', 'gmail.co', 'example.com', 'gamil.com', 'outlook.co', 'hotmai.com', 'mailinator.com', 'yopmail.com']) { [status, body] = await post({ ...good, email: 'asharao@' + at }); assert.equal(status, 400, at); assert.match(body.say, /check the spelling/); assert.equal(calls.length, 0); }
 assert.ok(!errors.join().includes('down.edu'));
 for (const email of ['tes@gmail.com', 'te.st@gmail.com', 'test+12345@gmail.com', 'asha_rao@gmail.com', '+x@gmail.com', '.a@gmail.com', '@gmail.com', 'a@b@gmail.com']) assert.equal((await post({ ...good, email }))[0], 400, email);
+
+// The welcome email. Gmail is a stand-in that answers each line.
+gmail = 'abcd efgh ijkl mnop'; list = []; errors.length = 0;
+let sent = [], refuse = '', closed = 0;
+Deno.connectTls = async where => { assert.deepEqual(where, { hostname: 'smtp.gmail.com', port: 465 }); let tell; const reader = new ReadableStream({ start: c => { tell = s => c.enqueue(new TextEncoder().encode(s)); tell('220 hello\r\n'); } });
+  return { close: () => { closed++; }, readable: reader, writable: new WritableStream({ write: b => { const line = new TextDecoder().decode(b); sent.push(line); const does = line.split(/[ :\r]/)[0]; if (does === refuse) return tell('550 no such person asharao@gmail.com\r\n'); if (does === 'EHLO') { tell('250-smtp.gmail.com\r\n250-AU'); return tell('TH PLAIN\r\n250 SMTPUTF8\r\n'); } if (does !== 'QUIT') tell({ AUTH: '235 ok', DATA: '354 go on' }[does] ? { AUTH: '235 ok', DATA: '354 go on' }[does] + '\r\n' : '250 ok\r\n'); } }) }; };
+const ID = '44327e47-76e1-8174-ba7a-fc51a0fa0114', un = s => Buffer.from(s, 'base64').toString(), joins = async (fields, from = { id: ID, properties: {} }) => { sent = []; answers = [[200, { results: list }], [200, from]]; return post({ ...good, ...fields }); };
+await joins({ email: 'new.one@gmail.com' });
+assert.deepEqual(sent.map(l => l.split(/[ :\r]/)[0]), ['EHLO', 'AUTH', 'MAIL', 'RCPT', 'DATA', 'From', 'QUIT']); assert.equal(un(sent[1].trim().split(' ')[2]), '\0findable.support.app@gmail.com\0abcdefghijklmnop'); assert.equal(sent[3], 'RCPT TO:<new.one@gmail.com>\r\n');
+const note = sent[5], [, plain, html] = note.split('--findable\r\n').map(x => un(x.split('\r\n\r\n')[1] ?? '')); assert.ok(note.endsWith('\r\n--findable--\r\n.\r\n')); assert.ok(note.split('\r\n').every(l => l.length < 200)); assert.ok(/^[\x20-\x7e]*$/.test(note.match(/Subject: (.*)/)[1])); assert.match(note, new RegExp(`List-Unsubscribe: <https://x.supabase.co/functions/v1/waitlist\\?leave=${ID}>`));
+for (const body of [plain, html]) { assert.match(body, /Hi Asha,/); assert.ok(body.includes('https://findablesaves.com/join/bye.html?id=' + ID)); assert.ok(!body.includes('—')); }
+assert.deepEqual([calls.at(-1).how, calls.at(-1).url.slice(-36), calls.at(-1).body], ['PATCH', ID, { properties: { 'Welcome email sent': { checkbox: true } } }]); assert.ok(closed > 0);
+for (const name of ['win.example', '<b>Asha</b>', 'http://x.example hello', '123']) { await joins({ email: `new.two${++ip}@gmail.com`, name }); const t = un(sent[5].split('--findable\r\n')[1].split('\r\n\r\n')[1]); assert.ok(t.startsWith('Hi,'), name); assert.ok(!t.includes('example')); } // a stranger's words never go out in our email
+refuse = 'RCPT'; [status] = await joins({ email: 'new.three@gmail.com' }); assert.equal(status, 200); assert.ok(!calls.some(c => c.how === 'PATCH')); assert.match(errors.at(-1), /Gmail said 550/); assert.ok(!errors.join().includes('asharao')); refuse = ''; // refused: still joined, not marked as sent, no address in the log
+list = [row('new.four@gmail.com')]; sent = []; await post({ ...good, email: 'new.four@gmail.com' }); assert.equal(sent.length, 0); // joining twice: one email
+list = Array.from({ length: 400 }, (_, i) => ({ ...row(`p${i}@example.com`), created_time: new Date().toISOString() })); await joins({ email: 'new.five@gmail.com' }); assert.equal(sent.length, 0); assert.ok(added()); // past the day's limit: saved, no email
+list[0].created_time = '2026-12-27T00:00:00.000Z'; await joins({ email: 'new.six@gmail.com' }); assert.equal(sent.length, 7); list = [];
+sent = []; answers = [[500, { code: 'x' }], [200, { id: ID, properties: {} }]]; await post({ ...good, email: 'new.seven@gmail.com' }); assert.equal(sent.length, 0); // can't tell if they're new: no email
+
+// Leaving: from our page or from Gmail's button (no origin). Opening the link does nothing. Joining again starts the emails again.
+const leave = async (id, method = 'POST') => { calls = []; return (await serve(new Request('http://x/?leave=' + encodeURIComponent(id), { method, headers: { 'x-forwarded-for': `10.1.0.${++ip}` } }))).status; };
+assert.equal(await leave(ID), 200); assert.deepEqual([calls.length, calls[0].how, calls[0].url.slice(-36), calls[0].body], [1, 'PATCH', ID, { properties: { Status: { status: { name: 'Stopped' } } } }]);
+for (const id of ['', 'r1', '../users', ID + '/x']) { assert.equal(await leave(id), 400, id); assert.equal(calls.length, 0); }
+await leave(ID, 'GET'); assert.ok(!calls.some(c => c.how === 'PATCH'));
+list = [{ ...row('left@outlook.com', { Status: { type: 'status', status: { name: 'Stopped' } } }), id: ID }]; sent = []; await post({ ...good, email: 'left@outlook.com' }); assert.equal(calls[1].body.properties.Status.status.name, 'New'); assert.equal(sent.length, 7);
 console.log('waitlist: all passed');
