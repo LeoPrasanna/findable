@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import {
-  View, Text, Image, ScrollView, StyleSheet,
+  View, Text, ScrollView, StyleSheet,
   ActivityIndicator, Alert, Platform, TextInput, Modal,
 } from 'react-native';
 import { useLocalSearchParams, useRouter, useNavigation, useFocusEffect } from 'expo-router';
@@ -9,8 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { Icon } from '../../components/Icon';
 import { MascotLoader } from '../../components/MascotLoader';
-import { api, Reel, Task, TaskListResponse, ItineraryResponse, Usage, ReelTodo, thumbUrl } from '../../services/api';
-import { localThumb } from '../../services/thumbStore';
+import { api, Reel, Task, TaskListResponse, ItineraryResponse, Usage, ReelTodo } from '../../services/api';
 import { formatDue } from '../../services/todoDates';
 import { TODO_ADD_LABEL, TODO_ADDED_LABEL } from '../../constants/todoBrand';
 import { useWaitingMessage } from '../../constants/waitingMessages';
@@ -22,13 +21,14 @@ import { useDismissOnBackground } from '../../services/uiBus';
 import { markDeleted, unmarkDeleted, patchReel } from '../../services/libraryEdits';
 import * as haptics from '../../services/haptics';
 import { Pressable } from '../../components/Pressable';
+import { SavePicture } from '../../components/SavePicture';
 import { goHome } from '../../components/HomeButton';
 import { TaskList } from '../../components/TaskList';
 import { TodoEditor } from '../../components/TodoEditor';
 import { Disclaimer } from '../../components/Disclaimer';
 import { TAB_BAR_CLEARANCE } from '../../components/TabBar';
 import { readFailure } from '../../services/readFailure';
-import { colors, fit, spacing, font, radius, gradients, shadow, typeface, tracking, platformMeta, categoryFor, categoryMeta, CATEGORY_OPTIONS, themed } from '../../constants/theme';
+import { colors, spacing, font, radius, gradients, shadow, typeface, tracking, platformMeta, categoryFor, categoryMeta, CATEGORY_OPTIONS, themed } from '../../constants/theme';
 
 export default function ReelDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -462,37 +462,11 @@ export default function ReelDetailScreen() {
   const PRO_HINT = 'Available on Pro. Your free plan keeps saves, summaries and search.';
   const itinRegensLeft = itin?.regenerations_left ?? 3;
   const showItinerarySection = isTravel && !isSensitive;
-  const heroUri = localThumb(reel.id) ?? thumbUrl(reel.thumbnail_url);
-  const openOriginal = () => openSourceLink(reel.url);
 
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {/* ── Hero — the picture opens the original, and so does the bar's left side ── */}
-      <View style={styles.hero}>
-        <Pressable onPress={openOriginal} accessibilityLabel="Open the original">
-          {heroUri ? (
-            <Image source={{ uri: heroUri }} style={styles.heroImg} resizeMode="cover" />
-          ) : (
-            <LinearGradient colors={platform.gradient} style={styles.heroImg}>
-              <Icon name="play" size={44} color={colors.textTertiary} />
-            </LinearGradient>
-          )}
-        </Pressable>
-        <View style={styles.heroBar}>
-          <Pressable style={[styles.heroBtn, styles.heroOpen]} onPress={openOriginal} accessibilityRole="link">
-            <Ionicons name={platform.icon as any} size={14} color={colors.textPrimary} />
-            <Text style={styles.heroBtnText} numberOfLines={1}>
-              {platform === platformMeta.unknown ? 'OPEN LINK' : `OPEN IN ${platform.label.toUpperCase()}`}
-            </Text>
-          </Pressable>
-          <View style={styles.heroSeam} />
-          <Pressable style={[styles.heroBtn, styles.heroCopy]} onPress={handleCopyLink} accessibilityRole="button">
-            <Icon name={copied ? 'checkmark' : 'copy'} size={13} color={colors.textPrimary} />
-            <Text style={styles.heroBtnText} numberOfLines={1}>{copied ? 'COPIED' : 'COPY LINK'}</Text>
-          </Pressable>
-        </View>
-      </View>
+      <SavePicture reel={reel} copied={copied} onOpen={() => openSourceLink(reel.url)} onCopy={handleCopyLink} />
 
       {/* ── Title + meta ─────────────────────────────── */}
       <View style={styles.titleBlock}>
@@ -1115,9 +1089,6 @@ export default function ReelDetailScreen() {
   );
 }
 
-/** The two buttons under the picture: one thumb high. */
-const BAR = 44;
-
 const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { flex: 1, backgroundColor: 'transparent' },
@@ -1126,20 +1097,6 @@ const styles = themed(() => StyleSheet.create({
   notFound: { color: colors.textSecondary, fontSize: font.md },
 
   // The hero is a full-bleed frame with a hairline seam — no radius, no shadow.
-  hero: { overflow: 'hidden', borderWidth: 1, borderColor: colors.ghostLine },
-  heroImg: { width: '100%', height: 300 * fit - BAR, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  // Under the picture, not over it: a reel's own words often sit at the bottom.
-  heroBar: { height: BAR, flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.ghostLine },
-  heroBtn: { height: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  heroOpen: { flex: 1, paddingHorizontal: spacing.sm },
-  heroSeam: { width: 1, backgroundColor: colors.ghostLine },
-  // One width for both words, or the seam jumps when it says COPIED.
-  heroCopy: { minWidth: 122, paddingHorizontal: spacing.sm },
-  heroBtnText: {
-    color: colors.textPrimary, fontFamily: typeface.label,
-    fontSize: font.xs, letterSpacing: tracking.labelWide,
-  },
-
   titleBlock: { gap: spacing.xs },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
   catEmoji: { fontSize: 14 },

@@ -1476,4 +1476,4 @@ These cost real time already. Full context in [`docs/SHIPPED.md`](docs/SHIPPED.m
   - [x] **The app waits for the server** (2027-01-01, `mobile/services/wake.ts`): it asks `/health` first, says "Waking up, one
     moment…" after 3 seconds, and gives up after 3 minutes (the slowest real wake-up took 2). The request itself is never sent twice.
   - [ ] 🔴 **iPhone still has the old app.** That change, and "sizes follow the phone" (`mobile/constants/phoneSize.ts`), went to Android
-    only, because an update also reaches the copy Apple is reviewing. Publish to iPhone the day 1.0.15 is approved.
+    only, because an update also reaches the copy Apple is reviewing. Publish to iPhone the day 1.0.15 is approved. That covers this, Light by default (#191) and the whole-picture save page.
