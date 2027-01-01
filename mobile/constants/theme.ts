@@ -369,7 +369,8 @@ export function themed<T extends object>(factory: () => T): T {
   });
 }
 
-let _preference: SchemePreference = 'system';
+/** Light until they choose otherwise in Profile (owner, 2027-01-01). It used to follow the phone. */
+let _preference: SchemePreference = 'light';
 let _active: ColorScheme = 'dark';
 
 function resolve(p: SchemePreference): ColorScheme {

@@ -370,7 +370,7 @@ const styles = themed(() => StyleSheet.create({
     marginTop: spacing.md, ...shadow.glow,
   },
   targetNumber: { color: colors.onAction, fontSize: 60 * fit, fontWeight: '900', lineHeight: 66 * fit },
-  targetUnit: { color: 'rgba(255,255,255,0.85)', fontSize: font.xs, letterSpacing: 3, fontWeight: '800' },
+  targetUnit: { color: colors.onAction, fontSize: font.xs, letterSpacing: 3, fontWeight: '800' },
 
   secondaryRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xl, marginTop: spacing.xs },
   secondaryBtn: { color: colors.textSecondary, fontSize: font.sm, fontWeight: '600' },
@@ -384,7 +384,7 @@ const styles = themed(() => StyleSheet.create({
   // normal ink like every other text element on this screen.
   restCount: { color: colors.textPrimary, fontSize: 110 * fit, fontWeight: '900', lineHeight: 116 * fit },
   restUnit: { color: colors.textSecondary, fontSize: font.sm, letterSpacing: 4, fontWeight: '700', marginTop: -spacing.sm },
-  restBarTrack: { width: '80%', height: 8, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: radius.full, overflow: 'hidden', marginTop: spacing.md },
+  restBarTrack: { width: '80%', height: 8, backgroundColor: colors.border, borderRadius: radius.full, overflow: 'hidden', marginTop: spacing.md },
   restBarFillWrap: { height: '100%' },
   nextBox: {
     backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: radius.lg, padding: spacing.md,
