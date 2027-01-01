@@ -54,6 +54,7 @@ because a pause is reversible. A deletion would not have been.
 names no day. Plan for 23 March until a day is chosen.
 
 - [ ] 👤 **Settle the app's name** before the page is shared widely. The page and its first clip both show it.
+  The opening text says "Findable Saves", like the App Store listing (owner, 1 January 2027); the logo and the app say "Findable".
 - [ ] 👤 **Your name, photo and two lines** for the page. Left out for now.
 - [ ] **Join once from a real phone** after publishing. The live relay saved a test row in Notion on 27 December.
 - [x] 👤 **Delete the six test rows** from the Notion table: done 31 December.
