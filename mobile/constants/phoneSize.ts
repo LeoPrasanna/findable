@@ -18,3 +18,16 @@ export const fitFor = (width: number, height: number) => {
 /** Headings shrink all the way. Reading text stops at 14, and small print stays as it is. */
 export const textFor = (size: number, fit: number) => (size <= 14 ? size : Math.max(14, Math.round(size * fit * 2) / 2));
 export const gapFor = (size: number, fit: number) => Math.round(size * fit);
+
+/**
+ * The box for a save's picture: its own shape, as wide as there is room for, and never
+ * taller than 46% of the screen, so the title stays in view under a tall reel.
+ * ⚠️ YouTube has no clean file for an ordinary video: it is 16:9 with black bars baked into
+ * a 4:3 file. Drawn to fill a 16:9 box, the bars are what gets cut.
+ */
+export const pictureFor = (file: { w: number; h: number }, room: number, screenHeight: number, youtube = false) => {
+  const ratio = file.w / file.h;
+  const shape = youtube && Math.abs(ratio - 4 / 3) < 0.02 ? 16 / 9 : ratio;
+  const height = Math.min(room / shape, screenHeight * 0.46);
+  return { width: Math.round(height * shape), height: Math.round(height) };
+};
