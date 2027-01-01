@@ -18,7 +18,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Wake our server, and the database with it
-        run: curl -fsS --retry 3 --retry-all-errors --max-time 120 https://savehere-api-staging.onrender.com/health
+        # Render can answer 429 while the server sleeps (1 January 2027: four tries in 8 seconds, all refused). So six tries, 45 seconds apart.
+        run: curl -fsS --retry 5 --retry-delay 45 --retry-max-time 240 --retry-all-errors --max-time 120 https://savehere-api-staging.onrender.com/health
       - name: The relay can reach Notion
         if: always()
         run: curl -fsS --retry 3 --retry-all-errors --max-time 60 https://ymclmbmmwtczspnmccsy.supabase.co/functions/v1/waitlist | grep '"n"'
