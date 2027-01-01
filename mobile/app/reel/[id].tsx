@@ -28,7 +28,7 @@ import { TodoEditor } from '../../components/TodoEditor';
 import { Disclaimer } from '../../components/Disclaimer';
 import { TAB_BAR_CLEARANCE } from '../../components/TabBar';
 import { readFailure } from '../../services/readFailure';
-import { colors, fit, spacing, font, radius, gradients, shadow, typeface, tracking, onImage, platformMeta, categoryFor, categoryMeta, CATEGORY_OPTIONS, themed } from '../../constants/theme';
+import { colors, fit, spacing, font, radius, gradients, shadow, typeface, tracking, platformMeta, categoryFor, categoryMeta, CATEGORY_OPTIONS, themed } from '../../constants/theme';
 
 export default function ReelDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -463,46 +463,36 @@ export default function ReelDetailScreen() {
   const itinRegensLeft = itin?.regenerations_left ?? 3;
   const showItinerarySection = isTravel && !isSensitive;
   const heroUri = localThumb(reel.id) ?? thumbUrl(reel.thumbnail_url);
+  const openOriginal = () => openSourceLink(reel.url);
 
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {/* ── Hero — tap opens the original reel ───────── */}
-      <Pressable style={styles.hero} onPress={() => openSourceLink(reel.url)} scaleTo={0.99}>
-        {heroUri ? (
-          <Image source={{ uri: heroUri }} style={styles.heroImg} resizeMode="cover" />
-        ) : (
-          <LinearGradient colors={platform.gradient} style={styles.heroImg}>
-            <Icon name="play" size={44} color="rgba(255,255,255,0.9)" />
-          </LinearGradient>
-        )}
-        <LinearGradient colors={gradients.scrim} style={styles.heroScrim} />
-
-        {/* Platform is a WORDMARK, not a coloured badge — `platform.color` is
-            now the ink tone for every platform (see constants/theme.ts), so a
-            filled chip would be a white block on the photo. */}
-        <View style={styles.platformChip}>
-          <Ionicons name={platform.icon as any} size={12} color={onImage.primary} />
-          <Text style={styles.platformChipText}>{platform.label.toUpperCase()}</Text>
-        </View>
-        <View style={styles.heroActions}>
-          <View style={styles.watchChip}>
-            <Icon name="play" size={11} color={onImage.primary} />
-            <Text style={styles.watchChipText}>WATCH</Text>
-          </View>
-          {/* Real button (Watch is just decoration for the whole-hero tap), so it
-              must swallow the press or the hero opens the link instead of copying. */}
-          <Pressable
-            style={styles.watchChip}
-            onPress={(e) => { e?.stopPropagation?.(); handleCopyLink(); }}
-            scaleTo={0.94}
-            hitSlop={6}
-          >
-            <Icon name={copied ? 'checkmark' : 'copy'} size={11} color={onImage.primary} />
-            <Text style={styles.watchChipText}>{copied ? 'COPIED' : 'COPY'}</Text>
+      {/* ── Hero — the picture opens the original, and so does the bar's left side ── */}
+      <View style={styles.hero}>
+        <Pressable onPress={openOriginal} accessibilityLabel="Open the original">
+          {heroUri ? (
+            <Image source={{ uri: heroUri }} style={styles.heroImg} resizeMode="cover" />
+          ) : (
+            <LinearGradient colors={platform.gradient} style={styles.heroImg}>
+              <Icon name="play" size={44} color={colors.textTertiary} />
+            </LinearGradient>
+          )}
+        </Pressable>
+        <View style={styles.heroBar}>
+          <Pressable style={[styles.heroBtn, styles.heroOpen]} onPress={openOriginal} accessibilityRole="link">
+            <Ionicons name={platform.icon as any} size={14} color={colors.textPrimary} />
+            <Text style={styles.heroBtnText} numberOfLines={1}>
+              {platform === platformMeta.unknown ? 'OPEN LINK' : `OPEN IN ${platform.label.toUpperCase()}`}
+            </Text>
+          </Pressable>
+          <View style={styles.heroSeam} />
+          <Pressable style={[styles.heroBtn, styles.heroCopy]} onPress={handleCopyLink} accessibilityRole="button">
+            <Icon name={copied ? 'checkmark' : 'copy'} size={13} color={colors.textPrimary} />
+            <Text style={styles.heroBtnText} numberOfLines={1}>{copied ? 'COPIED' : 'COPY LINK'}</Text>
           </Pressable>
         </View>
-      </Pressable>
+      </View>
 
       {/* ── Title + meta ─────────────────────────────── */}
       <View style={styles.titleBlock}>
@@ -1125,6 +1115,9 @@ export default function ReelDetailScreen() {
   );
 }
 
+/** The two buttons under the picture: one thumb high. */
+const BAR = 44;
+
 const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { flex: 1, backgroundColor: 'transparent' },
@@ -1134,34 +1127,17 @@ const styles = themed(() => StyleSheet.create({
 
   // The hero is a full-bleed frame with a hairline seam — no radius, no shadow.
   hero: { overflow: 'hidden', borderWidth: 1, borderColor: colors.ghostLine },
-  heroImg: { width: '100%', height: 300 * fit, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  heroScrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 },
-  // ⚠️ Chips on the hero keep a DARK scrim and LIGHT text in both schemes. The
-  // photograph underneath does not invert, so these must not either.
-  platformChip: {
-    position: 'absolute', left: spacing.sm, bottom: spacing.sm,
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: spacing.sm, paddingVertical: 5,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    borderWidth: 1, borderColor: 'rgba(248,248,248,0.28)',
-  },
-  platformChipText: {
-    color: onImage.primary, fontFamily: typeface.label,
+  heroImg: { width: '100%', height: 300 * fit - BAR, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  // Under the picture, not over it: a reel's own words often sit at the bottom.
+  heroBar: { height: BAR, flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.ghostLine },
+  heroBtn: { height: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  heroOpen: { flex: 1, paddingHorizontal: spacing.sm },
+  heroSeam: { width: 1, backgroundColor: colors.ghostLine },
+  // One width for both words, or the seam jumps when it says COPIED.
+  heroCopy: { minWidth: 122, paddingHorizontal: spacing.sm },
+  heroBtnText: {
+    color: colors.textPrimary, fontFamily: typeface.label,
     fontSize: font.xs, letterSpacing: tracking.labelWide,
-  },
-  watchChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: spacing.sm, paddingVertical: 5,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    borderWidth: 1, borderColor: 'rgba(248,248,248,0.28)',
-  },
-  watchChipText: {
-    color: onImage.primary, fontFamily: typeface.label,
-    fontSize: font.xs, letterSpacing: tracking.labelWide,
-  },
-  heroActions: {
-    position: 'absolute', right: spacing.md, bottom: spacing.md,
-    flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
   },
 
   titleBlock: { gap: spacing.xs },

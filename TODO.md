@@ -90,6 +90,9 @@ drops into the Library tab. Anywhere but home, or with Reduce Motion on, it only
 
 - [ ] 👤 🔴 **Trademark check on the icon before a public launch.** 33 rival App Store icons
   were compared by eye and none match, but several use a bookmark. That is not a legal check.
+- [ ] **In the next full build of each app, make the still splash light only** (drop the `dark` block under `expo-splash-screen` in
+  `app.json`, and the dark `PALETTE` in `components/Opening.tsx`). The app is Light by default since 2027-01-01, but the splash still
+  follows the phone, so a phone in dark mode opens black and fades to white instead of handing the icon over to the Library tab.
 - [ ] 👤 **Look at it on both phones**: the hand-over from the still splash to the moving one
   (should be invisible), light and dark, Reduce Motion (should hold still and fade), and
   Android themed icons (the old file was a solid square there, the new one is see-through).

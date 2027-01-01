@@ -364,11 +364,13 @@ function Gate() {
 
   // Native boot: localStorage isn't readable at module init there, so apply the
   // stored preference right after mount (one default-scheme first frame).
+  // ⚠️ Called even when nothing is stored: a phone in dark mode would otherwise keep a
+  // dark keyboard and dark menus around a light app.
   useEffect(() => {
     if (Platform.OS === 'web') return;
     AsyncStorage.getItem(SCHEME_STORAGE_KEY)
-      .then(k => { if (k === 'light' || k === 'dark' || k === 'system') setScheme(k, { persist: false }); })
-      .catch(() => {});
+      .catch(() => null)
+      .then(k => setScheme(k === 'dark' || k === 'system' ? k : 'light', { persist: false }));
   }, []);
 
   return (
