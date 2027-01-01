@@ -71,6 +71,9 @@ names no day. Plan for 23 March until a day is chosen.
   the same 3 months are planned to cost €18 in the EU and the UK, from the old €5.99 a month: confirm it. Choose a
   payment company before the email that opens it. Pro must also be on sale inside the app (see Monetization), or
   Apple won't allow it. Someone who uses all 20 AI actions every day could cost about $7 over the 3 months.
+- [ ] 🔴 **First test group: three iPhone people, "Testing" in Notion since 1 January 2027.** 👤 Add them in App Store Connect →
+  TestFlight → an external group; Apple reviews the first build sent to outsiders. Once each has signed in with Google, give 30 days of Pro with
+  `scripts/set_tier.py <email> pro 30` (nobody can get Pro before they have an account). Build 1.0.15 stops opening around 26 March.
 - [ ] 👤 **At least 12 Android testers for 14 days in a row**, if the Play account is a personal one.
   The page asks who wants to test and on which phone; the answers are in Notion under "Wants to test".
 

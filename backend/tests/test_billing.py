@@ -69,6 +69,8 @@ class TestRevenueCatWebhook:
         assert _tier_written(client.put_mock) == "pro"
         # The PUT targets the right user.
         assert USER in client.put_mock.call_args[0][0]
+        # Buying Pro wipes the end date of a tester's free Pro, or the paid one would stop with it.
+        assert client.put_mock.call_args[1]["json"]["app_metadata"]["pro_until"] is None
 
     def test_expiration_sets_free(self, client):
         res = _post(client, "EXPIRATION")

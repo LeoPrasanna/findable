@@ -344,6 +344,7 @@ python scripts/dev_tier.py expire <user-id>      # → free   (applies on the ne
 python scripts/dev_tier.py trial  <user-id>      # → trial
 python scripts/dev_tier.py resetquota <user-id>  # clear today's AI counter
 python scripts/set_tier.py <user-id> pro         # → pro — then sign out and back in
+python scripts/set_tier.py <email> pro 30        # → pro for a tester, ends by itself after 30 days
 ```
 
 `dev_tier.py` refuses to run against a non-SQLite `DATABASE_URL`. **Pro behaves differently from the others**: it lives in the Supabase JWT claim, which caches for up to an hour — trial/free are recomputed from the DB on every request.

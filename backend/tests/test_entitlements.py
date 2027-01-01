@@ -19,7 +19,7 @@ from sqlalchemy.pool import StaticPool
 from app.main import app
 from app.database import Base, ReelDB, ProfileDB, TrialGrantDB, get_db
 from app.auth import get_current_user, AuthUser
-from app.entitlements import entitlements_for, normalize_email
+from app.entitlements import entitlements_for, normalize_email, tier_for
 from app.quota import charge_ai_action
 from app.config import settings
 from fastapi import HTTPException
@@ -144,6 +144,15 @@ class TestEffectiveTier:
             assert ent.tier == "trial"
         finally:
             db.close()
+
+
+class TestProForAWhile:
+    """Pro given to a tester with scripts/set_tier.py <email> pro 30."""
+
+    @pytest.mark.parametrize("days_left, tier", [(30, "pro"), (0, "pro"), (-1, "free"), (None, "pro")])
+    def test_it_ends_by_itself_after_the_last_day(self, days_left, tier):
+        until = None if days_left is None else (datetime.utcnow().date() + timedelta(days=days_left)).isoformat()
+        assert tier_for(AuthUser(id="u-t", email="t@b.co", claims={"app_metadata": {"tier": "pro", "pro_until": until}})) == tier
 
 
 class TestTrialContinuity:
